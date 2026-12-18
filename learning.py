@@ -2,6 +2,9 @@
 from dataclasses import dataclass, field
 from random import Random
 
+from inquiry import InvestigationResult
+from science_skills import SKILLS, ScienceEvidence
+
 
 @dataclass(frozen=True)
 class PracticeAttempt:
@@ -24,6 +27,23 @@ class LearnerProfile:
     stars: dict[str, int] = field(default_factory=dict)
     attempts: dict[str, list[PracticeAttempt]] = field(default_factory=dict)
     story_clues: dict[str, set[str]] = field(default_factory=dict)
+    investigation_results: list[InvestigationResult] = field(default_factory=list[InvestigationResult])
+
+    def record_investigation(self, result: InvestigationResult) -> None:
+        """Store one guided occasion without converting it into independent mastery."""
+        existing = next((item for item in self.investigation_results
+                         if item.session_id == result.session_id), None)
+        if existing is not None:
+            if existing != result:
+                raise ValueError("An investigation session cannot have conflicting results.")
+            return
+        self.investigation_results.append(result)
+
+    def evidence_for(self, science_skill_id: str) -> tuple[ScienceEvidence, ...]:
+        if science_skill_id not in SKILLS:
+            raise ValueError(f"Unknown science skill: {science_skill_id}")
+        return tuple(evidence for result in self.investigation_results for evidence in result.evidence
+                     if evidence.skill_id == science_skill_id)
 
     def complete_item(self, lesson_id: str, item_id: str) -> None:
         """Record a completed practice item."""

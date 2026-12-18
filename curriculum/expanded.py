@@ -2,6 +2,12 @@
 from . import Lesson, Question
 
 
+_LEGACY_IDENTITIES: dict[tuple[str, str], tuple[str, str]] = {
+    ("2", "Why test two designs more than once?"): (
+        "Why test two designs more than once?", "To see whether the results are consistent"),
+}
+
+
 _LESSONS = {
     "K": (
         "Investigate a School Garden", "garden_observations",
@@ -41,13 +47,13 @@ _LESSONS = {
         (
             ("A paper towel absorbs 4 spoonfuls of water; a plastic sheet absorbs none. Which absorbed more?", ("The paper towel", "The plastic sheet", "They absorbed the same amount"), "The paper towel", "Compare the two measured amounts."),
             ("Which property matters most when choosing a window material you need to see through?", ("Transparency", "How loudly it rings", "Whether it smells sweet"), "Transparency", "Consider what light must do."),
-            ("Two fabrics are tested as rain covers. What should stay the same?", ("The amount of water poured on each", "Only the fabric being tested", "The result before the test"), "The amount of water poured on each", "Keep the test conditions alike."),
+            ("Two fabrics are tested as rain covers. What should stay the same?", ("The amount of water poured on each", "Only the fabric being tested", "The result before the test"), "The amount of water poured on each", "Change only the material you are testing."),
             ("A bridge model made of card holds 3 blocks; one made of thin paper holds 1. Which held more in this test?", ("Card", "Thin paper", "Both held the same"), "Card", "Compare the numbers of blocks."),
             ("A student wants a container for water. Which result is most useful?", ("Whether each material leaks", "The name of each material", "The day the test was planned"), "Whether each material leaks", "Think about what the container needs to do."),
             ("Which tool is best for comparing the lengths of two strips?", ("A ruler", "A thermometer", "A magnifying glass"), "A ruler", "Look for the tool with length markings."),
             ("A fabric stretches and returns to shape. Which property was observed?", ("Stretchiness", "Transparency", "Magnetism"), "Stretchiness", "Think about how the fabric changes when pulled."),
             ("A tester writes down that cloth A tore after 2 pulls and cloth B after 5. What can be compared?", ("How each cloth behaved in the test", "How each cloth absorbs a measured amount of water", "How each cloth changes color in sunlight"), "How each cloth behaved in the test", "Use the recorded numbers."),
-            ("Why test two designs more than once?", ("To see whether the results are consistent", "To guarantee identical results on every test", "To avoid measuring the designs at all"), "To see whether the results are consistent", "Think about checking whether a result repeats."),
+            ("Why test two designs more than once?", ("To check if results are similar each time", "To make sure every result is exactly the same", "To avoid measuring the designs at all"), "To check if results are similar each time", "Think about checking whether a result repeats."),
             ("A student wants to improve a shade. What should they do after the first test?", ("Use the result to revise and test again", "Change the design without considering the results", "Assume the first design must work in every situation"), "Use the result to revise and test again", "How can the test result help the next design?"),
         ),
     ),
@@ -121,6 +127,7 @@ _LESSONS = {
 def build_lesson(grade: str) -> Lesson:
     title, skill, teaching, items = _LESSONS[grade]
     return Lesson(title, skill, teaching, tuple(
-        Question(skill, prompt, choices, answer, hint)
+        Question(skill, prompt, choices, answer, hint,
+                 legacy_identity=_LEGACY_IDENTITIES.get((grade, prompt)))
         for prompt, choices, answer, hint in items
     ))

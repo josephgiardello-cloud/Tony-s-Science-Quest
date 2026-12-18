@@ -14,8 +14,10 @@ from pathlib import Path
 
 import pygame
 
-from curriculum import WORLDS
+from inquiry import PATHWAYS as WORLDS, STAGES, InvestigationResult, InvestigationSession
 from learning import LearnerProfile, PracticeAttempt
+from science_skills import SKILLS
+from shade_shelter import ShadeShelter
 from science_adventure import (
     STORY_GOAL, StoryActivity, make_activity, make_story_activity, question_id, retired_question_id, skill_id,
     story_chapter, story_scene, story_update,
@@ -30,6 +32,9 @@ GOLD = (255, 204, 51)
 GOLD_DARK = (232, 146, 20)
 ANSWER_COLORS = ((255, 104, 120), (64, 156, 255), (255, 178, 36), (150, 104, 248))
 CONFETTI = ((255, 92, 120), (255, 204, 51), (64, 156, 255), (46, 196, 96), (170, 110, 250), (255, 140, 60))
+WORLD_COLORS = ((88, 196, 120), (240, 168, 60), (240, 110, 130),
+                (60, 170, 220), (255, 140, 50), (120, 90, 210),
+                (70, 130, 200), (58, 173, 166), (135, 105, 205))
 BUDDY_MESSAGES = (
     "Let's explore together!",
     "Curiosity is your superpower!",
@@ -178,6 +183,14 @@ def blit_text(surface, text, size, color, pos, anchor="center", outline=0, outli
     return rect
 
 
+def blit_paragraph(surface, text, rect, sizes=(34, 30, 26, 22), color=INK):
+    rect = pygame.Rect(rect)
+    size, lines = TEXT.fit(text, sizes, rect.w, rect.h)
+    for index, line in enumerate(lines):
+        blit_text(surface, line, size, color, (rect.x, rect.y + index * int(size * 1.18)),
+                  anchor="topleft")
+
+
 class Button:
     def __init__(self, rect, label="", color=GREEN, text_color=WHITE, size=52,
                  icon=None, radius=None, key_label=None):
@@ -311,9 +324,7 @@ class Assets:
                 image = pygame.image.load(path).convert()
                 self.backgrounds[index] = pygame.transform.smoothscale(image, (W, H))
             except (OSError, pygame.error, FileNotFoundError):
-                accent = ((88, 196, 120), (240, 168, 60), (240, 110, 130),
-                          (60, 170, 220), (255, 140, 50), (120, 90, 210),
-                          (70, 130, 200))[index]
+                accent = WORLD_COLORS[index]
                 self.backgrounds[index] = vertical_gradient((W, H), lighten(accent, .55), darken(accent, .25))
             char_path = os.path.join(base, "assets", "characters", f"{key}.png")
             try:
@@ -360,6 +371,13 @@ class Game:
         self.question_page = 0
         self.mode = "story"
         self.activity = None
+        self.investigation = None
+        self.shelter: ShadeShelter | None = None
+        self.lab_input = ""
+        self.lab_trial_focus = 0
+        self.lab_model_order = []
+        self.lab_claims = []
+        self.lab_animation = 0.0
         self.answer_buttons = []
         self.buttons = {}
         self.particles = Particles()
@@ -429,34 +447,38 @@ class Game:
                         or entry["mode"] not in ("story", "academy")):
                         raise ValueError("Invalid practice attempt")
                     parsed_attempts[lesson_id].append(PracticeAttempt(**entry))
+            question_skills = {}
+            retired_skills = {}
             for world in WORLDS:
                 for index, lesson in enumerate(world.lessons):
                     lesson_id = f"{world.grade}:{index}"
-                    legacy = parsed_attempts.pop(lesson_id, [])
-                    question_skills = {
-                        question_id(question): skill_id(lesson_id, question)
-                        for question in lesson.questions
-                    }
                     for question in lesson.questions:
+                        key = skill_id(lesson_id, question)
+                        question_skills[question_id(question)] = key
                         retired = retired_question_id(question)
                         if retired is not None:
-                            question_skills[retired] = skill_id(lesson_id, question)
-                    migrated = {}
-                    for attempt in legacy:
-                        key = question_skills.get(attempt.item_id, lesson_id)
-                        migrated.setdefault(key, []).append(attempt)
-                    for key, entries in migrated.items():
-                        parsed_attempts[key] = entries + parsed_attempts.get(key, [])
-                    for question in lesson.questions:
-                        retired = retired_question_id(question)
-                        if retired is None:
-                            continue
-                        key = skill_id(lesson_id, question)
-                        entries = parsed_attempts.get(key, [])
-                        retired_entries = [entry for entry in entries if entry.item_id == retired]
-                        if retired_entries:
-                            parsed_attempts[key] = [entry for entry in entries if entry.item_id != retired]
-                            parsed_attempts.setdefault(f"retired:{key}", []).extend(retired_entries)
+                            retired_skills[retired] = key
+            for key, entries in list(parsed_attempts.items()):
+                if not key.startswith("concept:"):
+                    continue
+                if key.removeprefix("concept:") not in SKILLS:
+                    raise ValueError("Unknown science practice target")
+                current = []
+                for attempt in entries:
+                    if retired_skills.get(attempt.item_id) == key:
+                        parsed_attempts.setdefault(f"retired:{key}", []).append(attempt)
+                    elif question_skills.get(attempt.item_id) != key:
+                        raise ValueError("A science practice attempt does not match its mapped question target")
+                    else:
+                        current.append(attempt)
+                parsed_attempts[key] = current
+            results = data.get("investigations", [])
+            if not isinstance(results, list):
+                raise ValueError("Invalid investigation journal")
+            parsed_results = [InvestigationResult.from_dict(entry) for entry in results]
+            if len({result.session_id for result in parsed_results}) != len(parsed_results):
+                raise ValueError("Duplicate investigation session")
+            self.profile.investigation_results = parsed_results
             self.profile.completed_items = {key: set(values) for key, values in data.get("completed", {}).items()}
             self.profile.retry_items = {key: set(values) for key, values in data.get("retry", {}).items()}
             self.profile.stars = stars
@@ -476,6 +498,7 @@ class Game:
             "attempts": {key: [asdict(attempt) for attempt in attempts]
                          for key, attempts in self.profile.attempts.items()},
             "story_clues": {key: sorted(values) for key, values in self.profile.story_clues.items()},
+            "investigations": [asdict(result) for result in self.profile.investigation_results],
         }
         temp_name = None
         try:
@@ -504,6 +527,8 @@ class Game:
         }
 
     def go(self, state):
+        if self.shelter is not None and state != "investigation":
+            self.shelter.cancel_drag()
         self.state = state
         self.fade = 1.0
         self.buttons = {}
@@ -520,6 +545,9 @@ class Game:
                 "back": Button((70, 40, 240, 76), "Back", WHITE, INK, size=34),
             }
             lessons = WORLDS[self.world_index].lessons
+            if not lessons:
+                self.buttons["investigate"] = Button(
+                    (530, 450, 860, 110), "Start the investigation pilot", GREEN, size=42)
             start = self.lesson_page * self.LESSONS_PER_PAGE
             for i in range(start, min(start + self.LESSONS_PER_PAGE, len(lessons))):
                 row, col = divmod(i - start, 4)
@@ -556,12 +584,18 @@ class Game:
                                   "Play again" if self.mode == "story" else "More lessons",
                                   (120, 110, 240), size=44),
             }
+        elif state == "investigation":
+            self.build_investigation_buttons()
 
     def open_world(self, index):
         self.world_index = index
         self.lesson_page = 0
+        self.activity = None
+        self.investigation = None
+        self.shelter = None
         if self.mode == "story":
-            self.activity = make_story_activity(self.profile, index)
+            self.activity = make_story_activity(self.profile, index) if WORLDS[index].lessons else None
+            self.prepare_investigation()
             self.show_hint = False
             self.story_feedback = ""
             self.reset_adventure_effects()
@@ -588,6 +622,8 @@ class Game:
             self.go("question_list")
 
     def open_lesson(self, index):
+        self.investigation = None
+        self.shelter = None
         self.lesson_index = index
         self.activity = make_activity(self.profile, self.world_index, index, self.mode)
         self.show_hint = False
@@ -624,6 +660,181 @@ class Game:
                             key_label=str(i + 1))
             self.answer_buttons.append(button)
 
+    def prepare_investigation(self):
+        self.investigation = InvestigationSession(WORLDS[self.world_index].grade)
+        self.lab_input = ""
+        self.lab_trial_focus = 0
+        self.lab_animation = 0.0
+        definition = self.investigation.definition
+        self.lab_model_order = random.sample(range(len(definition.model_nodes)), len(definition.model_nodes))
+        self.lab_claims = random.sample((definition.conclusion,) + definition.alternatives, 3)
+        self.shelter = (ShadeShelter(self.investigation, tuple(self.lab_model_order))
+                        if definition.id == "sunlight" else None)
+
+    def sync_shelter(self):
+        scene = self.shelter
+        if scene is None:
+            return
+        result = scene.lab.result
+        if result is not None and not any(
+                saved.session_id == result.session_id for saved in self.profile.investigation_results):
+            self.profile.record_investigation(result)
+            self.persist()
+            self.sound.play("complete")
+        elif scene.sound_cue is not None:
+            self.sound.play(scene.sound_cue)
+        scene.sound_cue = None
+        navigation = scene.navigation
+        scene.navigation = None
+        if navigation is not None:
+            self.go("select" if navigation == "back" or self.activity is None else "play")
+
+    def build_investigation_buttons(self):
+        lab = self.investigation
+        definition = lab.definition
+        self.buttons = {"back": Button((40, 30, 180, 65), "Grades", WHITE, INK, size=28)}
+        if self.shelter is not None:
+            return
+
+        def action(name, label, y, color=(64, 156, 255), x=955, width=865):
+            self.buttons[name] = Button((x, y, width, 70), label, color,
+                                        text_color=INK if color == GOLD else WHITE, size=30)
+
+        if lab.stage == "prediction":
+            for index, prediction in enumerate(definition.predictions):
+                action(f"predict:{index}", f"{index + 1}. {prediction}", 450 + index * 105)
+        elif lab.stage in ("setup", "experiment"):
+            for index, variable in enumerate(definition.variables):
+                locked = bool(lab.trials) and index != 0
+                label = f"{variable.label}: {variable.labels[lab.settings[index]]}"
+                action(f"setting:{index}", label + (" (locked)" if locked else "  >"), 425 + index * 100)
+                self.buttons[f"setting:{index}"].enabled = not locked
+            if lab.stage == "setup":
+                action("setup", "Keep these controls and start testing", 770, GREEN)
+            else:
+                action("run", "Run trial  [Enter]", 770, GREEN, width=410)
+                self.buttons["run"].enabled = len(lab.trials) < 6
+                action("compare", "Compare results  [M]", 770, GOLD, x=1390, width=430)
+        elif lab.stage == "observation":
+            for index, note in enumerate(definition.observations):
+                action(f"observe:{index}", note, 530 + index * 80)
+            action("observe", "Save my typed observation  [Enter]", 780, GREEN)
+        elif lab.stage == "measurement":
+            action("read", "Help me read the instrument  [H]", 555, GOLD)
+            action("measure", "Check my measurement  [Enter]", 740, GREEN)
+        elif lab.stage == "recording":
+            action("record", "Add trial to journal  [Enter]", 740, GREEN)
+        elif lab.stage == "model":
+            for position, index in enumerate(self.lab_model_order):
+                action(f"node:{index}", f"{position + 1}. {definition.model_nodes[index]}", 440 + position * 95)
+                self.buttons[f"node:{index}"].enabled = index not in lab.model
+            action("check_model", "Check model  [Enter]", 770, GREEN, width=410)
+            action("clear_model", "Rebuild  [R]", 770, GOLD, x=1390, width=430)
+        elif lab.stage == "conclusion":
+            for index, claim in enumerate(self.lab_claims):
+                action(f"claim:{index}", f"{index + 1}. {claim}", 450 + index * 110)
+        elif lab.stage == "complete":
+            label = "Continue the story  [Enter]" if self.activity is not None else "Back to grades  [Enter]"
+            action("finish_lab", label, 770, GREEN)
+        if lab.stage == "conclusion":
+            for index in range(len(lab.trials)):
+                self.buttons[f"evidence:{index}"] = Button(
+                    (75, 788 + index * 36, 780, 32), "", WHITE, INK, radius=8)
+
+    def investigation_action(self, name):
+        lab = self.investigation
+        if name == "back":
+            self.go("select")
+            return
+        try:
+            action, _, value = name.partition(":")
+            if action == "predict":
+                lab.predict(int(value))
+            elif action == "setting":
+                lab.change_setting(int(value), 1)
+            elif action == "setup":
+                lab.finish_setup()
+            elif action == "run":
+                lab.run()
+                self.lab_animation = 0.0
+            elif action == "observe":
+                lab.observe(lab.definition.observations[int(value)] if value else self.lab_input)
+                self.lab_input = ""
+            elif action in ("read", "measure"):
+                if action == "read":
+                    lab.measure(lab.reading, assisted=True)
+                else:
+                    try:
+                        measurement = float(self.lab_input)
+                    except ValueError:
+                        raise ValueError("Type the number shown by the instrument, such as 24.0.") from None
+                    lab.measure(measurement)
+            elif action == "record":
+                lab.record()
+                self.lab_input = ""
+            elif action == "compare":
+                lab.build_model()
+            elif action == "node":
+                lab.add_model_node(int(value))
+            elif action == "check_model":
+                lab.check_model()
+            elif action == "clear_model":
+                lab.clear_model()
+            elif action == "evidence":
+                self.lab_trial_focus = int(value)
+                lab.select_evidence(int(value))
+            elif action == "claim":
+                if lab.conclude(self.lab_claims[int(value)]):
+                    if lab.result is None:
+                        raise ValueError("The completed investigation has no result to save.")
+                    self.profile.record_investigation(lab.result)
+                    self.persist()
+                    self.sound.play("complete")
+                    self.particles.burst((475, 500), 45)
+            elif action == "finish_lab":
+                self.go("play" if self.activity is not None else "select")
+                return
+            else:
+                raise ValueError(f"Unknown investigation action: {name}")
+        except ValueError as exc:
+            lab.feedback = str(exc)
+        self.build_investigation_buttons()
+
+    def handle_investigation_key(self, key):
+        if self.shelter is not None:
+            self.shelter.key(key)
+            self.sync_shelter()
+            return
+        lab = self.investigation
+        if key == pygame.K_BACKSPACE and lab.stage in ("observation", "measurement"):
+            self.lab_input = self.lab_input[:-1]
+        elif lab.stage == "conclusion" and key in (pygame.K_UP, pygame.K_DOWN):
+            self.lab_trial_focus = (self.lab_trial_focus + (-1 if key == pygame.K_UP else 1)) % len(lab.trials)
+        elif lab.stage == "conclusion" and key == pygame.K_SPACE:
+            self.investigation_action(f"evidence:{self.lab_trial_focus}")
+        elif lab.stage in ("setup", "experiment") and key in (pygame.K_LEFT, pygame.K_RIGHT):
+            lab.change_setting(0, -1 if key == pygame.K_LEFT else 1)
+            self.build_investigation_buttons()
+        elif lab.stage == "experiment" and key == pygame.K_m:
+            self.investigation_action("compare")
+        elif lab.stage == "measurement" and key == pygame.K_h:
+            self.investigation_action("read")
+        elif lab.stage == "model" and key == pygame.K_r:
+            self.investigation_action("clear_model")
+        elif pygame.K_1 <= key <= pygame.K_3:
+            index = key - pygame.K_1
+            name = {"prediction": f"predict:{index}", "setup": f"setting:{index}",
+                    "experiment": f"setting:{index}", "conclusion": f"claim:{index}",
+                    "model": f"node:{self.lab_model_order[index]}"}.get(lab.stage)
+            if name is not None and self.buttons[name].enabled:
+                self.investigation_action(name)
+        elif key in (pygame.K_RETURN, pygame.K_KP_ENTER, pygame.K_SPACE):
+            name = {"setup": "setup", "experiment": "run", "observation": "observe",
+                    "measurement": "measure", "recording": "record", "model": "check_model",
+                    "complete": "finish_lab"}.get(lab.stage)
+            if name is not None:
+                self.investigation_action(name)
+
     def to_canvas(self, pos):
         width, height = self.window.get_size()
         scale = min(width / W, height / H)
@@ -635,15 +846,35 @@ class Game:
         if event.type == pygame.QUIT:
             return False
         if event.type == pygame.VIDEORESIZE:
+            if self.shelter is not None:
+                self.shelter.cancel_drag()
             self.window = pygame.display.set_mode(event.size, pygame.RESIZABLE)
         elif event.type == pygame.KEYDOWN:
             return self.handle_key(event.key)
+        elif (self.state == "investigation" and self.shelter is not None
+              and event.type in (pygame.MOUSEMOTION, pygame.MOUSEBUTTONUP,
+                                 pygame.WINDOWFOCUSLOST, pygame.WINDOWLEAVE)):
+            if event.type == pygame.MOUSEMOTION:
+                self.shelter.pointer_move(self.to_canvas(event.pos))
+            elif event.type == pygame.MOUSEBUTTONUP and event.button == 1:
+                self.shelter.pointer_up(self.to_canvas(event.pos))
+            elif event.type in (pygame.WINDOWFOCUSLOST, pygame.WINDOWLEAVE):
+                self.shelter.cancel_drag()
+            self.sync_shelter()
+        elif event.type == pygame.TEXTINPUT and self.state == "investigation" and self.shelter is None:
+            if self.investigation.stage == "observation":
+                self.lab_input = (self.lab_input + event.text)[:300]
+            elif self.investigation.stage == "measurement":
+                if all(char in "0123456789.-" for char in event.text):
+                    self.lab_input = (self.lab_input + event.text)[:12]
         elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
             self.click(self.to_canvas(event.pos))
         return True
 
     def handle_key(self, key):
         if key == pygame.K_F11:
+            if self.shelter is not None:
+                self.shelter.cancel_drag()
             self.fullscreen = not self.fullscreen
             if self.fullscreen:
                 self.window = pygame.display.set_mode((0, 0), pygame.FULLSCREEN)
@@ -670,6 +901,11 @@ class Game:
             elif key in (pygame.K_RETURN, pygame.K_SPACE, pygame.K_KP_ENTER):
                 self.open_world(self.focus)
         elif self.state == "world":
+            if not WORLDS[self.world_index].lessons:
+                if key in (pygame.K_RETURN, pygame.K_SPACE, pygame.K_KP_ENTER):
+                    self.prepare_investigation()
+                    self.go("investigation")
+                return True
             if key in (pygame.K_LEFT, pygame.K_PAGEUP):
                 self.change_page(-1)
             elif key in (pygame.K_RIGHT, pygame.K_PAGEDOWN):
@@ -688,7 +924,9 @@ class Game:
             elif key in (pygame.K_RETURN, pygame.K_SPACE, pygame.K_KP_ENTER):
                 self.open_lesson(self.lesson_index)
         elif self.state == "intro" and key in (pygame.K_RETURN, pygame.K_SPACE, pygame.K_KP_ENTER):
-            self.go("play")
+            self.go("investigation" if self.investigation is not None else "play")
+        elif self.state == "investigation":
+            self.handle_investigation_key(key)
         elif self.state == "play" and self.activity:
             numbers = {pygame.K_1: 0, pygame.K_2: 1, pygame.K_3: 2, pygame.K_4: 3,
                        pygame.K_KP1: 0, pygame.K_KP2: 1, pygame.K_KP3: 2, pygame.K_KP4: 3}
@@ -740,6 +978,9 @@ class Game:
                 if button.hit(pos):
                     if name == "back":
                         self.go("select")
+                    elif name == "investigate":
+                        self.prepare_investigation()
+                        self.go("investigation")
                     elif name.startswith("lesson:"):
                         self.show_questions(int(name.split(":")[1]))
                     elif name in ("previous", "next"):
@@ -761,7 +1002,16 @@ class Game:
                     if name == "back":
                         self.go("select")
                     elif name == "go":
-                        self.go("play")
+                        self.go("investigation" if self.investigation is not None else "play")
+                    return
+        elif self.state == "investigation":
+            if self.shelter is not None:
+                self.shelter.pointer_down(pos)
+                self.sync_shelter()
+                return
+            for name, button in self.buttons.items():
+                if button.hit(pos):
+                    self.investigation_action(name)
                     return
         elif self.state == "play":
             for name, button in self.buttons.items():
@@ -862,6 +1112,10 @@ class Game:
 
     def update(self, dt):
         self.t += dt
+        self.lab_animation = min(1.0, self.lab_animation + dt * .7)
+        if self.state == "investigation" and self.shelter is not None:
+            self.shelter.update(dt)
+            self.sync_shelter()
         self.buddy_time = max(0.0, self.buddy_time - dt)
         self.celebrate_time = max(0.0, self.celebrate_time - dt)
         self.fade = max(0.0, self.fade - dt * 3.2)
@@ -892,9 +1146,7 @@ class Game:
                 bob -= int(math.sin((0.8 - self.celebrate_time) * math.pi / 0.8) * 30)
             surface.blit(character, character.get_rect(bottomleft=(cx - 120, cy + bob)))
             return
-        accent = ((88, 196, 120), (240, 168, 60), (240, 110, 130),
-                  (60, 170, 220), (255, 140, 50), (120, 90, 210),
-                  (70, 130, 200))[world_index]
+        accent = WORLD_COLORS[world_index]
         bob = int(math.sin(self.t * 2.2) * 8)
         cy += bob
         pygame.draw.ellipse(surface, darken(accent, .18), (cx - height // 3, cy - height // 5,
@@ -921,9 +1173,7 @@ class Game:
             rect = self.card_rect(i)
             hover = self.card_hover[i]
             rect.y -= int(hover * 10)
-            accent = ((88, 196, 120), (240, 168, 60), (240, 110, 130),
-                      (60, 170, 220), (255, 140, 50), (120, 90, 210),
-                      (70, 130, 200))[i]
+            accent = WORLD_COLORS[i]
             card = pygame.Surface((rect.w, rect.h))
             card.blit(pygame.transform.smoothscale(self.assets.backgrounds[i], (rect.w, rect.h)), (0, 0))
             card.blit(alpha_gradient((rect.w, 150), (15, 8, 40), 0, 220), (0, rect.h - 150))
@@ -933,7 +1183,8 @@ class Game:
             pygame.draw.rect(surface, lighten(accent, .3) if hover > .3 else WHITE,
                              rect, 7 if hover > .3 else 4, border_radius=32)
             grade = "Kindergarten" if world.grade == "K" else f"Grade {world.grade}"
-            mode_label = "STORY" if self.mode == "story" else "ACADEMY"
+            mode_label = ("INVESTIGATION PILOT" if not world.lessons else
+                          "STORY" if self.mode == "story" else "ACADEMY")
             pill = pygame.Rect(rect.x + 20, rect.y + 18,
                                TEXT.width(mode_label, 26) + 40, 52)
             pygame.draw.rect(surface, accent, pill, border_radius=26)
@@ -1006,7 +1257,7 @@ class Game:
         skills = {skill_id(lesson_id, question) for question in lesson.questions}
         mastered = sum(self.profile.practice_mastery(key)[0] for key in skills)
         summary = (f"{count}/{len(lesson.questions)} completed  |  "
-                   f"{mastered}/{len(skills)} skill practice targets met")
+                   f"{mastered}/{len(skills)} science-skill practice targets met")
         blit_text(surface, summary, 28, INK, (960, 255))
         start = self.question_page * self.QUESTIONS_PER_PAGE
         for i, question in enumerate(lesson.questions[start:start + self.QUESTIONS_PER_PAGE], start):
@@ -1024,6 +1275,8 @@ class Game:
                 blit_text(surface, line, size, color, (rect.x + 25, rect.centery +
                           (line_index - (len(lines) - 1) / 2) * size * 1.15), anchor="midleft")
             blit_text(surface, status, 26, color, (rect.right - 20, rect.centery), anchor="midright")
+        blit_text(surface, "Science-skill practice only. Earlier attempts remain in saved history.",
+                  25, INK, (960, 865))
         for button in self.buttons.values():
             button.draw(surface, self.t)
 
@@ -1037,9 +1290,7 @@ class Game:
         self.particles.draw(surface)
         name = world.name
         pill = pygame.Rect(170, 50, TEXT.width(name, 38) + 60, 76)
-        accent = ((88, 196, 120), (240, 168, 60), (240, 110, 130),
-                  (60, 170, 220), (255, 140, 50), (120, 90, 210),
-                  (70, 130, 200))[self.world_index]
+        accent = WORLD_COLORS[self.world_index]
         pygame.draw.rect(surface, accent, pill, border_radius=38)
         pygame.draw.rect(surface, WHITE, pill, 5, border_radius=38)
         blit_text(surface, name, 38, WHITE, pill.center)
@@ -1117,8 +1368,13 @@ class Game:
         lesson = self.activity.lesson
         tag = pygame.Rect(card.x + 32, card.y + 30, 560, 56)
         pygame.draw.rect(surface, lighten(accent, .78), tag, border_radius=28)
-        size, lines = TEXT.fit(lesson.title, (30, 26, 22), tag.w - 24, 46)
-        blit_text(surface, lines[0], size, darken(accent, .45), tag.center)
+        title = lesson.title
+        if self.activity.stage == "feedback":
+            title = f"Focus: {SKILLS[self.activity.question.concept_id].title}"
+        size, lines = TEXT.fit(title, (30, 26, 22, 20), tag.w - 24, 46)
+        for index, line in enumerate(lines):
+            blit_text(surface, line, size, darken(accent, .45),
+                      (tag.centerx, tag.centery + (index - (len(lines) - 1) / 2) * size * 1.18))
 
         if self.activity.stage == "teaching":
             blit_text(surface, "Let's learn together!", 62, INK, (card.centerx, card.y + 170))
@@ -1203,9 +1459,7 @@ class Game:
         grade = "Kindergarten" if world.grade == "K" else f"Grade {world.grade}"
         pill = pygame.Rect(0, 0, TEXT.width(grade, 36) + 60, 60)
         pill.center = (960, 205)
-        accent = ((88, 196, 120), (240, 168, 60), (240, 110, 130),
-                  (60, 170, 220), (255, 140, 50), (120, 90, 210),
-                  (70, 130, 200))[self.world_index]
+        accent = WORLD_COLORS[self.world_index]
         pygame.draw.rect(surface, accent, pill, border_radius=30)
         pygame.draw.rect(surface, WHITE, pill, 4, border_radius=30)
         blit_text(surface, grade, 36, WHITE, pill.center)
@@ -1213,12 +1467,17 @@ class Game:
         card = pygame.Rect(900, 300, 940, 420)
         panel(surface, card, (255, 253, 247), 38, alpha=245)
         pygame.draw.rect(surface, WHITE, card, 5, border_radius=38)
-        lesson = self.activity.lesson
+        lesson = self.activity.lesson if self.activity is not None else None
         count = len(self.profile.story_clues.get(world.grade, set()))
         chapter, _ = story_chapter(count)
         blit_text(surface, chapter, 34, darken(accent, .4), (card.centerx, card.y + 50))
-        topic = "science across this grade" if isinstance(self.activity, StoryActivity) else lesson.title
-        story = story_scene(count, world.name, topic)
+        topic = ("science across this grade" if isinstance(self.activity, StoryActivity)
+                 else lesson.title if lesson is not None else "thermal energy")
+        story = (self.investigation.definition.mission + " Make a prediction, test your ideas, "
+                 "and use your journal to help Tony. " + (
+                     "Then continue the grade-wide question adventure." if world.lessons
+                     else "This is an investigation pilot, not a complete grade curriculum.")
+                 if self.investigation is not None else story_scene(count, world.name, topic))
         size, lines = TEXT.fit(story, (43, 39, 35, 31, 27), card.w - 100, 260)
         y = card.y + 115
         for line in lines:
@@ -1226,7 +1485,9 @@ class Game:
             y += int(size * 1.18)
         subtitle = f"Beacon discoveries: {min(count, STORY_GOAL)}/{STORY_GOAL}"
         if isinstance(self.activity, StoryActivity):
-            subtitle += f"  |  {self.activity.question_count} mixed questions"
+            subtitle = f"1 investigation + {self.activity.question_count} mixed questions"
+        elif not world.lessons:
+            subtitle = "Shared NGSS 6-8 band; our own grade pathway"
         blit_text(surface, subtitle, 30, (110, 100, 140),
                   (card.centerx, card.bottom - 50))
         for button in self.buttons.values():
@@ -1237,6 +1498,170 @@ class Game:
             (back.centerx + 18, back.centery - 30),
             (back.centerx + 18, back.centery + 30),
         ])
+
+    def draw_investigation(self, surface):
+        if self.shelter is not None:
+            assert TEXT is not None, "The game text renderer must be initialized before drawing."
+            self.shelter.draw(surface, TEXT)
+            return
+        lab = self.investigation
+        definition = lab.definition
+        surface.fill((226, 244, 255))
+        panel(surface, (0, 0, W, 255), (54, 57, 134), 0)
+        blit_text(surface, definition.title, 58, GOLD, (980, 65), outline=3)
+        blit_paragraph(surface, definition.mission, (290, 115, 1500, 65), (30, 27), WHITE)
+        labels = ("Predict", "Set up", "Experiment", "Observe", "Measure",
+                  "Record", "Build model", "Use evidence", "Journal")
+        for index, label in enumerate(labels):
+            x = 130 + index * 205
+            active = index == STAGES.index(lab.stage)
+            pygame.draw.circle(surface, GOLD if active else (117, 140, 202), (x, 205), 21)
+            blit_text(surface, str(index + 1), 23, INK if active else WHITE, (x, 205))
+            blit_text(surface, label, 23, GOLD if active else WHITE, (x, 242))
+        panel(surface, (55, 280, 825, 470), WHITE, 28)
+        panel(surface, (915, 280, 950, 585), WHITE, 28)
+        prompts = {
+            "prediction": definition.question + " A prediction is what you think will happen.",
+            "setup": "Choose your settings. Change only the first one between tests. Keep the others the same.",
+            "experiment": "Change the first setting, then run a trial. The other settings stay the same.",
+            "observation": "What did you notice? Type a note, or tap a note below.",
+            "measurement": f"Read the instrument. Type the number for {definition.outcome.lower()} ({definition.unit}).",
+            "recording": "A useful record has a setting, an observation, a number, and a unit.",
+            "model": "Tap the parts to build your own cause-and-effect arrow model.",
+            "conclusion": "Select two journal rows. Which conclusion do those measurements support?",
+            "complete": "Investigation recorded! Your evidence helped Tony finish this field task.",
+        }
+        blit_paragraph(surface, prompts[lab.stage], (955, 310, 865, 110))
+        if lab.stage in ("model", "conclusion", "complete"):
+            blit_text(surface, "My cause-and-effect model", 32, INK, (465, 315))
+            for position in range(len(definition.model_nodes)):
+                rect = pygame.Rect(95, 355 + position * 120, 745, 95)
+                panel(surface, rect, (213, 237, 252), 20)
+                text = definition.model_nodes[lab.model[position]] if position < len(lab.model) else "Add a part..."
+                blit_paragraph(surface, text, rect.inflate(-32, -20), (30, 27, 24))
+                if position < len(definition.model_nodes) - 1:
+                    pygame.draw.polygon(surface, GREEN, [
+                        (455, rect.bottom + 5), (475, rect.bottom + 5), (465, rect.bottom + 23)])
+        else:
+            self.draw_investigation_simulation(surface)
+        if lab.stage in ("observation", "measurement"):
+            rect = pygame.Rect(955, 435, 865, 75)
+            panel(surface, rect, (236, 247, 252), 14, border=3, border_color=(64, 156, 255))
+            text = self.lab_input or ("Type your note here..." if lab.stage == "observation" else "Type the reading...")
+            blit_paragraph(surface, text[-120:], rect.inflate(-30, -15), (36, 30, 26, 22))
+            if lab.stage == "measurement":
+                unit_note = "C = degrees Celsius, a temperature unit." if definition.unit == "C" else "cm = centimeters of level track after the ramp."
+                blit_paragraph(surface, unit_note, (955, 650, 860, 70), (28, 25))
+        if lab.stage == "recording":
+            variable = definition.variable.labels[lab.settings[0]]
+            text = (f"Setting: {variable}. {lab.observation} "
+                    f"{definition.outcome}: {lab.measured:.1f} {definition.unit}.")
+            blit_paragraph(surface, text, (955, 460, 850, 220), (36, 32, 28))
+        if lab.stage == "conclusion":
+            blit_text(surface, "Up/Down: row   Space: select   1-3: claim", 24, INK, (1380, 810))
+        if lab.stage == "complete":
+            count = len(self.profile.evidence_for(definition.concept))
+            text = (f"{len(lab.trials)} measurements recorded. {definition.explanation} "
+                    f"Your concept journal has {count} guided investigation occasion(s). "
+                    "This is practice evidence, not independent mastery.")
+            blit_paragraph(surface, text, (955, 450, 865, 280), (32, 29, 26))
+        blit_text(surface, "FIELD JOURNAL  -  simplified model, not real measurements",
+                  24, INK, (70, 767), anchor="midleft")
+        for index, trial in enumerate(lab.trials):
+            rect = pygame.Rect(75, 788 + index * 36, 780, 32)
+            selected = index in lab.evidence_indices
+            panel(surface, rect, GOLD if selected else (205, 229, 244), 8)
+            if lab.stage == "conclusion" and index == self.lab_trial_focus:
+                pygame.draw.rect(surface, (64, 156, 255), rect, 3, border_radius=8)
+            setting = definition.variable.labels[trial.settings[0]]
+            text = f"{index + 1}. {setting}  |  {trial.measurement:.1f} {definition.unit}"
+            blit_text(surface, text, 23, INK, (rect.x + 12, rect.centery), anchor="midleft")
+            if selected:
+                blit_text(surface, "EVIDENCE", 20, INK, (rect.right - 12, rect.centery), anchor="midright")
+        if not lab.trials:
+            blit_text(surface, "Your trial records will appear here.", 25, INK, (90, 815), anchor="midleft")
+        for name, button in self.buttons.items():
+            if not name.startswith("evidence:"):
+                button.draw(surface, self.t)
+        feedback = lab.feedback or "Scientists can change their minds when they find new evidence."
+        blit_paragraph(surface, feedback, (950, 895, 880, 110), (30, 27, 24))
+        blit_text(surface, "Completed journals are saved. Leaving early restarts this investigation.",
+                  23, INK, (960, 1020))
+        if lab.stage == "complete":
+            self.particles.draw(surface)
+
+    def draw_investigation_simulation(self, surface):
+        lab = self.investigation
+        definition = lab.definition
+        running = lab.stage not in ("prediction", "setup", "experiment")
+        progress = self.lab_animation if lab.stage == "observation" else 1.0
+        if not running:
+            progress = 0.0
+        blit_paragraph(surface, definition.question, (85, 300, 745, 95), (32, 28, 25))
+        if definition.id == "ramps":
+            height = definition.variable.values[lab.settings[0]] * 4
+            pygame.draw.polygon(surface, (151, 110, 211), [(125, 620), (125, 620 - height), (400, 620)])
+            pygame.draw.line(surface, INK, (400, 620), (800, 620), 6)
+            if progress < .35:
+                fraction = progress / .35
+                x, y = 125 + fraction * 275, 620 - height * (1 - fraction)
+            else:
+                x, y = 400 + lab.reading * 2.5 * (progress - .35) / .65, 620
+            panel(surface, (x - 26, y - 38, 52, 28), (255, 117, 85), 8)
+            for wheel_x in (x - 15, x + 15):
+                pygame.draw.circle(surface, INK, (int(wheel_x), int(y - 8)), 9)
+            for tick in range(0, 151, 10):
+                tick_x = 400 + tick * 2.5
+                pygame.draw.line(surface, INK, (tick_x, 648), (tick_x, 660), 2)
+                if tick % 50 == 0:
+                    blit_text(surface, str(tick), 22, INK, (tick_x, 683))
+            blit_text(surface, "Level track (cm)", 24, INK, (595, 718))
+            if running and lab.stage != "observation":
+                blit_text(surface, f"Instrument: {lab.reading:.1f} cm", 30, INK, (460, 405))
+            return
+        start = definition.controls[1].values[lab.settings[2]]
+        value = start + (lab.reading - start) * progress
+        if definition.id == "sunlight":
+            sun_x, sun_y = 230, 425
+            pygame.draw.circle(surface, GOLD, (sun_x, sun_y), 48)
+            for index in range(10):
+                angle = index * math.tau / 10 + self.t * .1
+                pygame.draw.line(surface, GOLD_DARK,
+                                 (sun_x + math.cos(angle) * 58, sun_y + math.sin(angle) * 58),
+                                 (sun_x + math.cos(angle) * 78, sun_y + math.sin(angle) * 78), 5)
+            sunlight = definition.variable.values[lab.settings[0]]
+            if sunlight < 1:
+                panel(surface, (300, 490, 260, 25), (100, 107, 178), 10)
+                panel(surface, (320, 520, 230, 150), (115, 124, 180), 10,
+                      alpha=int(110 * (1 - sunlight)))
+            tile_color = (min(255, int(160 + (value - 20) * 4)), 120, max(70, int(220 - (value - 20) * 5)))
+            panel(surface, (340, 620, 220, 55), tile_color, 12)
+            blit_text(surface, "Tile", 28, INK, (450, 705))
+        else:
+            layers = lab.settings[0]
+            for index in reversed(range(layers)):
+                panel(surface, (290 - index * 18, 445 - index * 8, 245 + index * 36, 235 + index * 16),
+                      (157 - index * 25, 117, 202), 30)
+            panel(surface, (315, 450, 195, 220), (194, 226, 249), 20, border=4, border_color=INK)
+            panel(surface, (325, 510, 175, 150), (255, max(110, int(240 - value)), 110), 12)
+            blit_text(surface, "Room: 20 C", 28, INK, (410, 710))
+            if running:
+                for index in range(3):
+                    shift = (self.t * 25 + index * 30) % 70
+                    pygame.draw.line(surface, GOLD_DARK, (560 + shift, 510 + index * 35),
+                                     (578 + shift, 510 + index * 35), max(1, 4 - layers))
+        pygame.draw.rect(surface, (222, 232, 245), (690, 415, 32, 240), border_radius=16)
+        fill_height = int(min(80, max(0, value)) / 80 * 220)
+        pygame.draw.rect(surface, (250, 97, 112), (697, 640 - fill_height, 18, fill_height + 12), border_radius=8)
+        pygame.draw.circle(surface, (250, 97, 112), (706, 655), 25)
+        for tick in range(0, 81, 10):
+            y = 640 - tick / 80 * 220
+            pygame.draw.line(surface, INK, (728, y), (741, y), 2)
+            blit_text(surface, str(tick), 21, INK, (764, y))
+        if running and lab.stage != "observation":
+            blit_text(surface, f"{value:.1f} C", 34, INK, (705, 710))
+        else:
+            blit_text(surface, "Thermometer", 24, INK, (705, 710))
 
     def draw_complete(self, surface):
         world = WORLDS[self.world_index]
@@ -1291,6 +1716,8 @@ class Game:
             self.draw_play(self.canvas)
         elif self.state == "complete":
             self.draw_complete(self.canvas)
+        elif self.state == "investigation":
+            self.draw_investigation(self.canvas)
         if self.notice:
             blit_text(self.canvas, self.notice, 28, RED if "could" in self.notice else INK,
                       (960, 1040), outline=2)

@@ -20,13 +20,14 @@ LESSONS = [
     ),
     # Matter - States
     ("States of Matter Review", "states_of_matter_states",
-     "Matter can be a solid, liquid, or gas. Let's review!",
+     "Matter can be a solid, liquid, or gas. A liquid flows and takes the shape of its cup.",
      (
          Question("states_of_matter_states",
-                  "Which state flows and takes the shape of its container, but keeps its volume?",
+                  "Milk flows and takes the shape of its cup. Is milk a solid, liquid, or gas?",
                   ("Solid", "Liquid", "Gas"),
                   "Liquid",
-                  "Think about pouring water into a differently shaped cup."),
+                  "Think about what happens when you pour water into a cup.",
+                  legacy_identity=("Which state flows and takes the shape of its container, but keeps its volume?", "Liquid")),
          ),
     ),
     # Plants - Parts
@@ -34,10 +35,11 @@ LESSONS = [
      "Plants have roots, stems, leaves, flowers, and seeds!",
      (
          Question("plant_parts",
-                  "Which part of a plant absorbs water from the soil?",
+                  "Which part of a plant takes in water from the soil?",
                   ("Stem", "Leaf", "Root"),
                   "Root",
-                  "Which part grows down into the soil?"),
+                  "Which part grows down into the soil?",
+                  legacy_identity=("Which part of a plant absorbs water from the soil?", "Root")),
          ),
     ),
     # Animals - Classification
@@ -53,7 +55,7 @@ LESSONS = [
     ),
     # Weather - Seasons
     ("The Seasons", "seasons",
-     "Many places have four seasons: spring, summer, fall, and winter. Seasonal weather varies by location.",
+     "Many places have four seasons: spring, summer, fall, and winter. The weather in each season can be different in different places.",
      (
          Question("seasons",
                   "Which season comes after summer?",
@@ -64,7 +66,7 @@ LESSONS = [
     ),
     # Earth Science - Rocks
     ("Types of Rocks", "types_of_rocks",
-     "Rocks come in many types: igneous, sedimentary, and metamorphic.",
+     "Igneous rocks form when melted rock cools. Sedimentary rocks form from pieces pressed or stuck together. Heat and pressure change rocks into metamorphic rocks.",
      (
          Question("types_of_rocks",
                   "Which rock is made from melted rock that cooled?",

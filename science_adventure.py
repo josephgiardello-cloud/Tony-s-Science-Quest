@@ -1,11 +1,9 @@
 """Display-independent game rules for Tony's Science Special."""
 from dataclasses import dataclass, field, replace
 from functools import lru_cache
-from hashlib import sha256
-import json
 from random import Random
 
-from curriculum import Question, Lesson, World, WORLDS
+from curriculum import Question, Lesson, World, WORLDS, question_identity
 from learning import LearnerProfile
 
 
@@ -58,18 +56,15 @@ def story_update(previous: int, current: int) -> str:
 
 
 def skill_id(lesson_id: str, question: Question) -> str:
-    """Keep distinct skill practice separate within each lesson."""
-    return f"{lesson_id}:{question.skill}"
+    """Track the assigned science target rather than its containing lesson."""
+    if not question.concept_id:
+        raise ValueError("A quiz question needs an explicit science target before recording practice.")
+    return f"concept:{question.concept_id}"
 
 
 def question_id(question: Question, target: str = "") -> str:
     """Generate a unique ID for a question based on its content."""
-    if question.generator:
-        fields = ("generated", question.generator, question.pattern, target or question.answer)
-    else:
-        prompt, answer = question.legacy_identity or (question.prompt, question.answer)
-        fields = (question.kind, prompt, answer, question.passage)
-    return sha256(json.dumps(fields, ensure_ascii=True).encode("utf-8")).hexdigest()
+    return question_identity(question, target)
 
 
 def retired_question_id(question: Question) -> str | None:

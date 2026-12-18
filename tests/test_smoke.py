@@ -15,6 +15,34 @@ from science_adventure import make_activity, question_id, story_chapter, story_s
 
 
 class ScienceProjectSmokeTests(unittest.TestCase):
+    def finish_investigation(self, game):
+        self.assertEqual(game.state, "investigation")
+        lab = game.investigation
+        def act(name):
+            game.investigation_action(name)
+            game.draw()
+
+        game.draw()
+        act("predict:1")
+        act("setup")
+        for trial in range(2):
+            if trial:
+                act("setting:0")
+            act("run")
+            act("observe:0")
+            act("read")
+            act("record")
+        act("compare")
+        for index in range(3):
+            act(f"node:{index}")
+        act("check_model")
+        act("evidence:0")
+        act("evidence:1")
+        claim = game.lab_claims.index(lab.definition.conclusion)
+        act(f"claim:{claim}")
+        self.assertEqual(lab.stage, "complete")
+        game.investigation_action("finish_lab")
+
     @classmethod
     def setUpClass(cls):
         pygame.init()
@@ -138,6 +166,147 @@ class ScienceProjectSmokeTests(unittest.TestCase):
                 self.assertTrue(game.persistence_failed)
                 self.assertEqual(path.read_text(encoding="utf-8"), "{bad json")
 
+    def test_investigations_render_across_bands_and_new_grade_pilots_persist(self):
+        from game_ui import Game, WORLDS as PATHWAYS
+
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "progress.json"
+            with patch("game_ui.SAVE_PATH", str(path)):
+                game = Game()
+                game.draw()
+                for world_index in (3, 7, 8):
+                    game.open_world(world_index)
+                    game.draw()
+                    game.handle_key(pygame.K_RETURN)
+                    self.finish_investigation(game)
+                    self.assertEqual(game.state, "play" if world_index == 3 else "select")
+                restored = Game()
+                self.assertEqual(restored.profile.investigation_results,
+                                 game.profile.investigation_results)
+                self.assertEqual(len(restored.profile.investigation_results), 3)
+                self.assertEqual(PATHWAYS[-2].grade, "7")
+                self.assertEqual(PATHWAYS[-1].grade, "8")
+                self.assertFalse(PATHWAYS[-1].lessons)
+                restored.mode = "academy"
+                restored.open_world(8)
+                restored.handle_key(pygame.K_RETURN)
+                self.assertEqual(restored.state, "investigation")
+                self.assertIsNone(restored.activity)
+
+    def test_invalid_investigation_save_disables_saving(self):
+        from game_ui import Game
+
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "progress.json"
+            content = '{"completed":{"K:0":["old"]},"investigations":[{}]}'
+            path.write_text(content, encoding="utf-8")
+            with patch("game_ui.SAVE_PATH", str(path)):
+                game = Game()
+                self.assertTrue(game.persistence_failed)
+                self.assertIn("could not be loaded", game.notice)
+                game.persist()
+                self.assertEqual(path.read_text(encoding="utf-8"), content)
+
+    def test_investigation_accepts_keyboard_measurement_and_keeps_wrong_prediction(self):
+        from game_ui import Game
+
+        with tempfile.TemporaryDirectory() as directory, patch("game_ui.SAVE_PATH", str(Path(directory) / "progress.json")):
+            game = Game()
+            game.open_world(3)
+            game.click(game.buttons["go"].rect.center)
+            game.handle_key(pygame.K_2)
+            game.handle_key(pygame.K_RETURN)
+            game.handle_key(pygame.K_RETURN)
+            game.handle_event(pygame.event.Event(pygame.TEXTINPUT, text="I watched the cart."))
+            game.handle_key(pygame.K_RETURN)
+            game.handle_event(pygame.event.Event(pygame.TEXTINPUT, text="999"))
+            game.handle_key(pygame.K_RETURN)
+            self.assertEqual(game.investigation.stage, "measurement")
+            self.assertIn("again", game.investigation.feedback)
+            for _ in range(3):
+                game.handle_key(pygame.K_BACKSPACE)
+            game.handle_event(pygame.event.Event(
+                pygame.TEXTINPUT, text=str(game.investigation.reading)))
+            game.handle_key(pygame.K_RETURN)
+            self.assertEqual(game.investigation.stage, "recording")
+            game.handle_key(pygame.K_RETURN)
+            self.assertEqual(game.investigation.prediction, 1)
+            self.assertEqual(game.investigation.trials[0].observation, "I watched the cart.")
+
+    def test_shelter_keyboard_story_saves_once_and_keeps_guided_evidence_separate(self):
+        from game_ui import Game
+        from shade_shelter import RUN_SECONDS
+
+        with tempfile.TemporaryDirectory() as directory:
+            with patch("game_ui.SAVE_PATH", str(Path(directory) / "progress.json")):
+                game = Game()
+                game.open_world(0)
+                game.handle_key(pygame.K_RETURN)
+                self.assertIsNotNone(game.shelter)
+                game.handle_key(pygame.K_F1)
+                self.assertIn("Keys:", game.shelter.prompt())
+                game.click(game.shelter.controls()["help"].center)
+                self.assertFalse(game.shelter.keyboard_help)
+                game.handle_key(pygame.K_2)
+                for trial in range(2):
+                    if trial:
+                        game.handle_key(pygame.K_RIGHT)
+                    game.handle_key(pygame.K_RETURN)
+                    game.update(RUN_SECONDS)
+                    game.handle_key(pygame.K_2)
+                    game.handle_key(pygame.K_RETURN)
+                    game.handle_key(pygame.K_RETURN)
+                    game.draw()
+                game.handle_key(pygame.K_m)
+                for node in range(3):
+                    game.handle_key(pygame.K_1 + game.shelter.model_order.index(node))
+                game.draw()
+                game.handle_key(pygame.K_SPACE)
+                game.handle_key(pygame.K_RIGHT)
+                game.handle_key(pygame.K_SPACE)
+                game.draw()
+                game.handle_key(pygame.K_2)
+                self.assertEqual(game.investigation.stage, "complete")
+                game.draw()
+                game.update(.1)
+                game.update(.1)
+                self.assertEqual(len(game.profile.investigation_results), 1)
+                self.assertFalse(game.profile.completed_items)
+                restored = Game()
+                self.assertEqual(restored.profile.investigation_results, game.profile.investigation_results)
+                self.assertEqual(restored.profile.investigation_results[0].support_count, 2)
+                game.handle_key(pygame.K_RETURN)
+                self.assertEqual(game.state, "play")
+
+    def test_shelter_dragging_uses_scaled_window_coordinates_and_cancels_on_focus_loss(self):
+        from game_ui import Game
+
+        with tempfile.TemporaryDirectory() as directory:
+            with patch("game_ui.SAVE_PATH", str(Path(directory) / "progress.json")):
+                game = Game()
+                game.open_world(1)
+                game.handle_key(pygame.K_RETURN)
+                game.handle_key(pygame.K_1)
+                game.handle_event(pygame.event.Event(pygame.VIDEORESIZE, size=(1000, 800)))
+
+                def send(kind, point):
+                    width, height = game.window.get_size()
+                    scale = min(width / 1920, height / 1080)
+                    position = (round(point[0] * scale + (width - 1920 * scale) / 2),
+                                round(point[1] * scale + (height - 1080 * scale) / 2))
+                    game.handle_event(pygame.event.Event(kind, pos=position, button=1))
+
+                send(pygame.MOUSEBUTTONDOWN, (1500, 345))
+                send(pygame.MOUSEMOTION, (1050, 345))
+                send(pygame.MOUSEBUTTONUP, (1050, 345))
+                self.assertEqual(game.investigation.settings[0], 0)
+                send(pygame.MOUSEBUTTONDOWN, (1050, 365))
+                self.assertEqual(game.shelter.drag, "roof")
+                game.handle_event(pygame.event.Event(pygame.WINDOWFOCUSLOST))
+                self.assertIsNone(game.shelter.drag)
+                game.open_world(3)
+                self.assertIsNone(game.shelter)
+
     def test_story_chapters_follow_discoveries(self):
         self.assertIn("Chapter 1", story_chapter(0)[0])
         self.assertIn("Chapter 2", story_chapter(1)[0])
@@ -209,6 +378,7 @@ class ScienceProjectSmokeTests(unittest.TestCase):
             self.assertEqual(game.state, "intro")
             self.assertEqual(game.activity.question_count, 10)
             game.handle_key(pygame.K_RETURN)
+            self.finish_investigation(game)
             self.assertEqual(game.state, "play")
             sources = set()
             for index in range(10):
@@ -236,6 +406,7 @@ class ScienceProjectSmokeTests(unittest.TestCase):
             game = Game()
             game.open_world(0)
             game.handle_key(pygame.K_RETURN)
+            self.finish_investigation(game)
             question = game.activity.question
             lesson_id = game.activity.lesson_id
             wrong = next(choice for choice in game.activity.display_choices if choice != question.answer)
@@ -270,6 +441,7 @@ class ScienceProjectSmokeTests(unittest.TestCase):
             game = Game()
             game.open_world(0)
             game.handle_key(pygame.K_RETURN)
+            self.finish_investigation(game)
             game.handle_key(pygame.K_c)
             self.assertTrue(game.buddy_message)
             self.assertGreater(game.buddy_time, 0)

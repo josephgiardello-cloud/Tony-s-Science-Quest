@@ -3,57 +3,97 @@
 from . import Lesson, Question
 
 
+_LEGACY_IDENTITIES: dict[tuple[str, str], tuple[str, str]] = {
+    ("K", "Two plants get different amounts of water. What should be the same before the test?"): (
+        "Students water one plant but not another. They want to compare watering. What else should be alike at the start?",
+        "The kind of plant and pot"),
+    ("K", "A leaf hangs down. What can you write without guessing why?"): (
+        "A leaf is drooping today. What could students record without guessing the cause?",
+        "The leaf is hanging down"),
+    ("K", "Four seeds are planted. Three little plants come up. How many seeds have not come up yet?"): (
+        "Four seeds are planted. Later, three seedlings are visible. How many seeds have not produced a visible seedling?",
+        "One"),
+    ("K", "A plant grew by a window. What do we know for sure?"): (
+        "A plant grew while it was by a window. What can the class conclude from that one observation?",
+        "That plant grew in that place"),
+    ("K", "A class sees a tiny new plant but cannot tell what kind it is. What should students write?"): (
+        "A class sees a new shoot but cannot tell what kind it is. What should students write?",
+        "A shoot appeared; its kind is not yet known"),
+    ("1", "A sound code uses different patterns. Why must the sender and listener agree on the code?"): (
+        "A sound code uses different patterns. Why must the sender and listener agree on the code?",
+        "So the listener can interpret the pattern"),
+    ("1", "Two matching metal bars are tapped, one softly and one hard. What should stay the same?"): (
+        "A child strikes two identical metal bars, one at a time. What should stay the same to compare a soft strike and a hard strike?",
+        "The kind of bar"),
+    ("1", "You think a harder tap sounds louder. What notes would help you check?"): (
+        "A student says a sound is louder after a harder tap. Which record would help check the claim?",
+        "Notes describing both taps and sounds"),
+    ("6", "A warm spoon goes into cooler water. Which way does thermal energy move overall at first?"): (
+        "A warm metal spoon is placed in cooler water in an insulated cup. Initially, which way is net thermal energy transferred?",
+        "From spoon to water"),
+    ("6", "Pure ice is melting. Its temperature stays the same as it gains energy. What is the energy doing?"): (
+        "Ice and liquid water coexist while pure ice melts at its melting point under constant pressure. Energy continues entering. What is happening?",
+        "Energy is involved in the phase change"),
+    ("6", "Cup A cools from 60 C to 50 C. Cup B cools from 60 C to 55 C. Which cup's temperature dropped less?"): (
+        "Cup A cools from 60 C to 50 C; cup B cools from 60 C to 55 C in the same time. Which lost less temperature?",
+        "Cup B"),
+    ("6", "Two blocks stay touching in the same way, away from other heat sources. As their temperatures get closer, energy transfers:"): (
+        "Two objects at different temperatures touch, with fixed contact conditions and no outside heat source. As their temperatures approach each other, what happens to the net thermal transfer rate?",
+        "It decreases"),
+}
+
+
 _BANK = {
     "K": (
         "Seedling Investigators",
         "seedling_investigators",
-        "Plants are living things. Observations over time can show how they grow and what they need.",
+        "A seedling is a young plant. Watch it over several days to see how it grows and what it needs.",
         (
             ("A seedling has two leaves on Monday and four on Friday. What changed?", "Its number of leaves", "The kind of container", "The time of sunrise", "Compare what was counted on the two days."),
             ("A seedling starts at 3 blocks tall. A week later it is 5 blocks tall. Which is true?", "It is taller than before", "It is shorter than before", "It is the same height as before", "Compare the two heights."),
-            ("A class wants to compare the height of two plants. What should it use?", "The same measuring blocks for both", "Different-sized blocks for each", "Blocks for one and a guess for the other", "Think about how to make the measurements comparable."),
+            ("A class wants to compare the height of two plants. What should it use?", "The same measuring blocks for both", "Different-sized blocks for each", "Blocks for one and a guess for the other", "Think about whether big blocks and small blocks would give a fair count."),
             ("One plant has four leaves; another has six. How many more leaves does the second have?", "Two more", "One more", "Four more", "Count on from the smaller number."),
-            ("Students water one plant but not another. They want to compare watering. What else should be alike at the start?", "The kind of plant and pot", "The amount of water given", "The growth measured later", "Keep the starting conditions similar."),
+            ("Two plants get different amounts of water. What should be the same before the test?", "The kind of plant and pot", "The amount of water given", "The growth measured later", "Think about starting with two plants that are alike."),
             ("A student notices soil looks dry. Which observation could help the class check the soil again later?", "How the soil feels with a finger", "How the outside of the pot feels", "How the plant's label feels", "Look for a way to observe the soil itself."),
-            ("A class photographs a seedling every week. Why keep the photographs?", "To compare changes over time", "To show exactly how all plants grow", "To learn how the seedling looked before it was planted", "Think about what a series of pictures can show."),
-            ("A class sees a snail on a leaf with a new hole. What would help find out whether the snail is eating the leaf?", "Watch what the snail does at the leaf", "Measure the plant without watching the snail", "Count holes only on a different plant", "Look for evidence about the snail's actions."),
-            ("A leaf is drooping today. What could students record without guessing the cause?", "The leaf is hanging down", "The plant is definitely thirsty", "The roots are definitely broken", "An observation describes what can be seen."),
+            ("A class photographs a seedling every week. Why keep the photographs?", "To compare changes over time", "To show exactly how all plants grow", "To learn how the seedling looked before it was planted", "Think about looking at the pictures from different weeks."),
+            ("A class sees a snail on a leaf with a new hole. What would help find out whether the snail is eating the leaf?", "Watch what the snail does at the leaf", "Measure the plant without watching the snail", "Count holes only on a different plant", "Think about finding out what the snail is doing."),
+            ("A leaf hangs down. What can you write without guessing why?", "The leaf is hanging down", "The plant is definitely thirsty", "The roots are definitely broken", "Write what you can see, not what you think caused it."),
             ("Three seedlings are in a tray. Which record shows each one?", "A drawing with all three seedlings", "A drawing of only the tallest", "A drawing of an empty tray", "The record should include every seedling."),
-            ("A class wants to find out whether seedlings grow taller. When should students measure?", "At the start and again later", "Only once at the start", "Only after changing the pot label", "A change needs at least two observations."),
-            ("A seed begins to sprout. Which early change might students observe?", "A small root comes out", "Fully grown leaves appear immediately", "Flowers appear before the seed opens", "Think about what can emerge from a seed."),
-            ("Two plants have leaves with different edges. What can students compare?", "The shapes of the leaf edges", "The plants' ages without knowing them", "Tomorrow's number of leaves", "Use a feature that is visible now."),
-            ("A class puts a plant in a clear cup so roots can be seen. What can the class observe?", "Where the roots grow", "How the roots will look next year", "How every plant's roots grow", "Focus on what is visible in this cup."),
+            ("A class wants to find out whether seedlings grow taller. When should students measure?", "At the start and again later", "Only once at the start", "Only after changing the pot label", "Think about how to find out if the height has changed."),
+            ("A seed begins to sprout. Which early change might students observe?", "A small root comes out", "Fully grown leaves appear immediately", "Flowers appear before the seed opens", "Think about what first comes out of a seed."),
+            ("Two plants have leaves with different edges. What can students compare?", "The shapes of the leaf edges", "The plants' ages without knowing them", "Tomorrow's number of leaves", "Look at the leaves. What can you see right now?"),
+            ("A class puts a plant in a clear cup so roots can be seen. What can the class observe?", "Where the roots grow", "How the roots will look next year", "How every plant's roots grow", "Think about what you can see through this cup."),
             ("A student gives a plant water. Which part usually takes water in from the soil?", "Roots", "Flower petals", "Seed coat on a nearby seed", "Think about the part in the soil."),
             ("A plant makes a new leaf. Which is the best evidence?", "A leaf is present that was not there before", "The pot is in the same place", "The plant was watered last week", "Compare the plant before and after."),
-            ("Four seeds are planted. Later, three seedlings are visible. How many seeds have not produced a visible seedling?", "One", "Two", "Three", "Compare the number planted with the number visible."),
+            ("Four seeds are planted. Three little plants come up. How many seeds have not come up yet?", "One", "Two", "Three", "Count from three up to four."),
             ("A student measures the same plant on two days using blocks. Which measurement should start at the soil?", "Both measurements", "Only the first measurement", "Only the second measurement", "Use the same starting point for each measurement."),
-            ("A plant grew while it was by a window. What can the class conclude from that one observation?", "That plant grew in that place", "All plants grow at the same rate there", "A different plant would grow faster there", "Keep the claim within what was observed."),
-            ("A class sees a new shoot but cannot tell what kind it is. What should students write?", "A shoot appeared; its kind is not yet known", "A bean shoot appeared for certain", "The shoot must be the same as every other plant", "A useful record can include uncertainty."),
+            ("A plant grew by a window. What do we know for sure?", "That plant grew in that place", "All plants grow at the same rate there", "A different plant would grow faster there", "Think about what you saw happen, not what might happen."),
+            ("A class sees a tiny new plant but cannot tell what kind it is. What should students write?", "A new plant came up. We do not know its kind yet.", "It is a bean plant for sure", "It must be the same as every other plant", "Write what you see. It is okay to say you do not know yet."),
         ),
     ),
     "1": (
         "Investigating Sound Messages",
         "sound_messages",
-        "Sound is associated with vibrations. People can choose sound patterns to communicate information.",
+        "Vibrations are back-and-forth movements that make sound. People can use sound patterns to send messages.",
         (
             ("A drum skin moves back and forth after a tap. What is the movement called?", "Vibration", "A shadow", "A reflection", "Think about the repeated motion."),
             ("A student gently stops a ringing bell from moving. What happens to the ringing?", "It becomes quiet", "It continues at the same loudness", "It becomes louder without another tap", "Consider what happens when the back-and-forth motion stops."),
             ("A class taps a drum softly and then harder. What sound feature can students compare?", "How loud the two sounds are", "Which drum was used in each trial", "How many students are in the class", "Listen for a difference between the taps."),
-            ("A child strikes two identical metal bars, one at a time. What should stay the same to compare a soft strike and a hard strike?", "The kind of bar", "The strength of the strike", "The loudness heard", "Change only the strength of the strike."),
+            ("Two matching metal bars are tapped, one softly and one hard. What should stay the same?", "The kind of bar", "The strength of the strike", "The loudness heard", "Change only how hard you tap."),
             ("Two taps mean 'stop' and three taps mean 'go.' Which message is sent by three taps?", "Go", "Stop", "Neither message", "Use the agreed code."),
             ("A class wants a sound signal that can be heard without looking. Which would work?", "A repeated bell sound", "A picture held silently", "A colored flag held still", "Consider which signal reaches the ears."),
             ("A student sees rice grains jump on a gently struck drum. What does this suggest?", "The drum surface is moving", "The drum surface is staying still", "The drum surface is growing larger", "The grains respond to what the surface does."),
             ("A plucked string makes a sound. Which observation supports the idea that the string vibrates?", "The string can be seen moving back and forth", "The string is the same color as before", "The string is attached to a box", "Look for evidence about motion."),
             ("A string telephone has a loose string and the message is hard to hear. What could students try?", "Pull the string straight and test again", "Loosen the string further and stop testing", "Keep the string loose and cover one cup", "Change the connection between the cups."),
             ("A class agrees on one clap for 'yes' and two for 'no.' Someone hears one clap. What is the message?", "Yes", "No", "The code cannot tell", "Match the number heard to the code."),
-            ("A sound code uses different patterns. Why must the sender and listener agree on the code?", "So the listener can interpret the pattern", "So every pattern can mean every message", "So the listener can change the message at will", "A pattern has meaning when both people know the rules."),
-            ("One child claps twice and another claps three times. What is different about the patterns?", "The number of claps", "The kind of body part used", "Whether either pattern contains sound", "Count the events in each pattern."),
+            ("A sound code uses different patterns. Why must the sender and listener agree on the code?", "So the listener knows what each pattern means", "So every pattern can mean every message", "So the listener can change the message at will", "Think about using the same rules to send and hear a message."),
+            ("One child claps twice and another claps three times. What is different about the patterns?", "The number of claps", "The kind of body part used", "Whether either pattern contains sound", "Listen and count each time."),
             ("A student taps a metal lid and then a cloth pad. Both are tapped the same way. What question can this test?", "Do the materials make different sounds?", "Does tapping harder change the sound?", "Does moving farther away change what is heard?", "Think about what is changed between trials."),
             ("Two students compare the sounds of two containers. What makes their test fairer?", "Tap each container in a similar way", "Tap only one of the containers", "Move one container to another room", "Keep the action similar while comparing the containers."),
             ("A listener hears a high whistle and a low drum. How can the listener describe the difference?", "One sound has a higher pitch", "Both sounds have the same pitch", "Neither sound has a pitch", "Compare what the listener hears."),
             ("A school uses a bell pattern for a drill. Which change would risk confusing the message?", "Using the same pattern for a different message", "Practicing the agreed pattern", "Teaching the pattern to new students", "Consider whether one signal has a clear meaning."),
             ("A ruler is plucked over a desk. What can a student do to find out when the motion stops?", "Watch the ruler while listening", "Look only at the door", "Count the pencils in a box", "Use observations of movement and sound together."),
-            ("A student says a sound is louder after a harder tap. Which record would help check the claim?", "Notes describing both taps and sounds", "Notes describing only the first tap", "A list of the objects not used in the test", "The record should include both trials."),
+            ("You think a harder tap sounds louder. What notes would help you check?", "Notes describing both taps and sounds", "Notes describing only the first tap", "A list of the objects not used in the test", "Write down what happened both times."),
             ("A child hears three knocks, a pause, and three more knocks. What part of the pattern repeats?", "Three knocks", "One knock", "Two knocks", "Listen to each group separated by the pause."),
             ("A sound signal is too quiet to be heard across a room. How could the class improve its design?", "Test a louder signal while protecting ears", "Keep the same signal without listening", "Remove the listener from the test", "Try a change and check the result safely."),
         ),
@@ -64,22 +104,22 @@ _BANK = {
         "Moving water and wind can move Earth materials. Models and maps help us observe and compare changes.",
         (
             ("A stream carries small pieces of rock downstream. What is moving the pieces?", "Flowing water", "Still water in a closed cup", "Wind blowing over a dry field", "Consider what is moving through the stream."),
-            ("Water flows over loose soil. Afterward, a small channel remains. What evidence shows the surface changed?", "A channel was not there before", "The surface looked the same before and after", "Only a measurement taken before the water flowed", "Compare the surface before and after."),
-            ("Two model hills start with the same soil. Equal water is poured on each. One has a barrier and one does not. What question can this test?", "Does the barrier change how much soil moves?", "Does changing the soil type change what moves?", "Does pouring more water change what moves?", "Identify the one design difference."),
+            ("Water flows over loose soil. Afterward, a small channel remains. What evidence shows the surface changed?", "A channel was not there before", "The surface looked the same before and after", "Only a measurement taken before the water flowed", "Look at the soil before the water flowed and after it stopped."),
+            ("Two model hills start with the same soil. Equal water is poured on each. One has a barrier and one does not. What question can this test?", "Does the barrier change how much soil moves?", "Does changing the soil type change what moves?", "Does pouring more water change what moves?", "Look for the one thing that is different between the hills."),
             ("Students test two barriers to see which keeps more soil on the same kind of slope. What should they measure?", "Soil that reaches the bottom", "The starting height of the classroom door", "The size of the cup before adding water", "Choose a result related to soil movement."),
             ("A map key uses a wavy blue line for a river. What does that line show?", "The river's path", "The path of a road", "The boundary of a forest", "Use the map key."),
             ("On a map, a lake has land on every side. Which description fits?", "Water surrounded by land", "Land surrounded by water", "Water flowing between two banks", "Look at what surrounds the feature."),
             ("A piece of land has water all around it. Which feature is described?", "An island", "A lake", "A river", "Identify which material is in the middle."),
             ("A river brings sand into a quiet lake. Some sand settles on the bottom. Where did the settled sand go?", "From the river into the lake", "From the lake into a cloud", "From the cloud into the river", "Follow the sand through the described events."),
             ("One model slope loses 6 spoonfuls of soil and another loses 2. How much more did the first lose?", "4 spoonfuls", "2 spoonfuls", "8 spoonfuls", "Compare the two measurements."),
-            ("A class tests a model slope three times. Why record all three results?", "To compare results across trials", "To make every trial produce the same result", "To use only the last trial in a report", "Repeated tests can show whether results vary."),
+            ("A class tests a model slope three times. Why record all three results?", "To compare results across trials", "To make every trial produce the same result", "To use only the last trial in a report", "Doing a test again can show whether the results change."),
             ("Wind moves sand over a fence. What evidence could show where the sand went?", "A new pile on the other side", "The same fence color as before", "A drawing made before the wind", "Look for a change in the sand's location."),
             ("Rain cuts a small groove in a bare slope. Which design could students test to slow water there?", "A low barrier across the slope", "A deeper channel pointing downhill", "A smoother path straight downhill", "Consider which design might interrupt flow."),
             ("A map shows a road crossing a river. Which part of the map explains the symbols?", "The key", "The page number", "The title alone", "Find where symbol meanings are listed."),
             ("A class makes a model of a stream in a tray. What can the model help show?", "How water can move loose sand", "Every detail of every real stream", "Exactly what will happen in a storm next year", "A small model can show some processes, not everything."),
             ("A river bends around a hill. What can students learn by comparing maps from different years?", "Whether the river's shown path changed", "The exact age of every fish", "The temperature at every point in the river", "Compare the feature shown on both maps."),
-            ("After water is poured on soil, a cup at the bottom contains muddy water. What can students observe?", "Soil is mixed with the collected water", "The soil has become new water", "The cup proves all soil moves equally", "Describe the contents without extending the claim."),
-            ("A class changes the slope angle and keeps the soil and water amount alike. What is the class comparing?", "Different slope angles", "Different amounts of water", "Different types of soil", "Find the condition that changed."),
+            ("After water is poured on soil, a cup at the bottom contains muddy water. What can students observe?", "Soil is mixed with the collected water", "The soil has become new water", "The cup proves all soil moves equally", "Describe what is in the cup, not what you guess happened elsewhere."),
+            ("A class changes the slope angle and keeps the soil and water amount alike. What is the class comparing?", "Different slope angles", "Different amounts of water", "Different types of soil", "Look for the thing that is different in each test."),
             ("A student draws a beach before and after wind moves sand. Why draw both?", "To compare where sand was at each time", "To show only where sand started", "To measure changes at a different beach", "A comparison needs a record from each time."),
             ("A stream slows near a bend and leaves small stones behind. What happened to those stones?", "They settled in a new place", "They became part of the water", "They were carried away by the wind", "Follow the stones after the water slows."),
             ("A model barrier keeps back some soil but water goes around its ends. What could students improve?", "Extend the barrier and test again", "Measure only the barrier's color", "Claim that no soil moved", "Use the observed path of the water."),
@@ -171,7 +211,7 @@ _BANK = {
         "thermal_energy_models",
         "Thermal energy can transfer between objects at different temperatures. Particle models help explain heating and changes of state.",
         (
-            ("A warm metal spoon is placed in cooler water in an insulated cup. Initially, which way is net thermal energy transferred?", "From spoon to water", "From water to spoon", "Neither way because metal cannot transfer energy", "Compare the starting temperatures."),
+            ("A warm spoon goes into cooler water. Which way does thermal energy move overall at first?", "From spoon to water", "From water to spoon", "Neither way because metal cannot transfer energy", "Compare which object is warmer at the start."),
             ("A cold drink and a warm room are left together. Over time, the drink warms. What is a reasonable explanation?", "Energy transfers from the surroundings to the drink", "Cold flows into the room as a substance", "The drink creates energy from nothing", "Consider the temperature difference."),
             ("Two identical cups hold equal water amounts. One begins at 20 C and one at 40 C. What condition differs?", "Starting temperature", "Amount of water", "Cup material", "Identify the stated difference."),
             ("A metal pan handle becomes warm while the pan is heated. Which process transfers energy through the handle?", "Conduction", "Evaporation", "Reflection", "Consider energy transfer through material in contact."),
@@ -179,16 +219,16 @@ _BANK = {
             ("Sunlight warms a surface even though space between Earth and the Sun is mostly empty. How does energy cross that space?", "Electromagnetic radiation", "Conduction through a continuous metal rod", "Convection through liquid water", "The transfer does not require matter between the two."),
             ("Equal masses of the same substance receive different amounts of energy under the same conditions. What could students compare?", "Their temperature changes", "Only the names on their containers", "The date each thermometer was bought", "Choose an outcome affected by heating."),
             ("A sealed container of water is heated. How can a particle model represent the warmer liquid?", "Particles move faster on average", "Every particle becomes a new element", "All particles stop moving", "Consider the average motion of particles."),
-            ("Ice and liquid water coexist while pure ice melts at its melting point under constant pressure. Energy continues entering. What is happening?", "Energy is involved in the phase change", "The ice must already be a gas", "Every water molecule becomes oxygen", "Consider what changes besides temperature."),
+            ("Pure ice is melting. Its temperature stays the same as it gains energy. What is the energy doing?", "Changing ice into liquid water", "Turning ice straight into gas", "Changing water molecules into oxygen", "Think about what is changing while the thermometer reading stays steady."),
             ("A liquid evaporates from an open dish. Where does some of the liquid's matter go?", "Into the air as gas", "Out of existence", "Into the dish as a new metal", "Follow the material across the dish's boundary."),
             ("A cold can is placed in humid air and droplets form outside it. Where does the water in the droplets come from?", "Water vapor in the surrounding air", "Metal atoms changing into water", "Liquid passing through the intact can wall", "Think about material already present around the can."),
             ("A class tests insulation around identical cups of warm water. What should remain the same?", "Starting water amount and temperature", "The insulating material being compared", "The measured final temperatures", "Keep starting conditions consistent."),
-            ("Cup A cools from 60 C to 50 C; cup B cools from 60 C to 55 C in the same time. Which lost less temperature?", "Cup B", "Cup A", "Both cooled by the same amount", "Calculate each temperature decrease."),
+            ("Cup A cools from 60 C to 50 C. Cup B cools from 60 C to 55 C. Which cup's temperature dropped less?", "Cup B", "Cup A", "Both cooled by the same amount", "Subtract the final temperature from the starting temperature for each cup."),
             ("Students wrap two cups differently, but also use different water amounts. Why is the result difficult to interpret?", "Either difference could affect cooling", "Water amount can never affect a test", "The two wraps must be identical", "Consider all the conditions that changed."),
             ("A thermometer reads 18 C before heating and 26 C afterward. What is the temperature increase?", "8 C", "18 C", "44 C", "Subtract the initial reading from the final reading."),
             ("A student claims an empty jacket produces heat on its own. Which investigation could test the claim indoors, away from heaters and sunlight?", "Compare temperatures inside the jacket and nearby air over time", "Compare the jacket's color with a sweater", "Measure the jacket's size without measuring temperature", "Separate retaining heat from creating it."),
             ("A particle model shows a gas cooling in a sealed rigid container. What happens to the average particle motion?", "It decreases", "It increases", "Every particle disappears", "Relate temperature to average particle motion."),
-            ("Two objects at different temperatures touch, with fixed contact conditions and no outside heat source. As their temperatures approach each other, what happens to the net thermal transfer rate?", "It decreases", "It increases", "It stays exactly the same", "Consider how the temperature difference changes."),
+            ("Two blocks stay touching in the same way, away from other heat sources. As their temperatures get closer, energy transfers:", "More slowly overall", "More quickly overall", "At exactly the same rate", "Think about how the gap between the two temperatures changes."),
             ("A diagram uses arrows to show thermal energy transfer from warm soup to a spoon. What do the arrows represent?", "The direction of net energy transfer", "The path of every individual atom", "New energy being created in the spoon", "Read the arrow as a transfer between objects."),
             ("A student heats water in an open pot and measures less liquid afterward. Which observation could help explain the decrease?", "Water collects on a cool lid held above the pot", "The pot's outside remains dry below the rim", "The water level was recorded before heating", "Track matter leaving the open system."),
         ),
@@ -199,7 +239,8 @@ _BANK = {
 def build_lesson(grade: str) -> Lesson:
     title, skill, teaching, items = _BANK[grade]
     questions = tuple(
-        Question(skill, prompt, (answer, wrong_one, wrong_two), answer, hint)
+        Question(skill, prompt, (answer, wrong_one, wrong_two), answer, hint,
+                 legacy_identity=_LEGACY_IDENTITIES.get((grade, prompt)))
         for prompt, answer, wrong_one, wrong_two, hint in items
     )
     return Lesson(title, skill, teaching, questions)

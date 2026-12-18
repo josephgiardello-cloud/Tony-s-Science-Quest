@@ -20,7 +20,7 @@ LESSONS = [
     ),
     # Matter - Mixtures
     ("Mixtures", "mixtures",
-     "A mixture combines two or more substances without chemically changing them into a new substance.",
+     "A mixture has two or more materials together. Mixing them does not make a new substance.",
      (
          Question("mixtures",
                   "Which of these is a mixture?",
@@ -34,10 +34,11 @@ LESSONS = [
      "Plants grow from seed to adult through stages: seed, sprout, plant, flower.",
      (
          Question("plant_life_cycle_2",
-                  "What comes after a seed germinates?",
+                  "A seed starts to grow. What small plant comes out?",
                   ("A flower", "A sprout", "A leaf"),
                   "A sprout",
-                  "Think about the tiny new growth that first emerges."),
+                  "Think about the new growth you see before flowers appear.",
+                  legacy_identity=("What comes after a seed germinates?", "A sprout")),
          ),
     ),
     # Animals - Habitats
@@ -75,13 +76,13 @@ LESSONS = [
     ),
     # Force and Motion - Friction
     ("Friction", "friction",
-     "Friction is a force between surfaces that resists their sliding relative to each other.",
+     "Friction is a force that makes it harder for two surfaces to slide past each other.",
      (
          Question("friction",
                   "Why is it easier to slide on ice than on rough pavement?",
                   ("Low friction", "High friction", "No friction"),
                   "Low friction",
-                  "Compare how strongly each surface resists sliding."),
+                  "Think about which surface makes sliding harder."),
          ),
     ),
     # Energy - Heat

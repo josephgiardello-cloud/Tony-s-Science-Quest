@@ -2,6 +2,28 @@
 from . import Lesson, Question
 
 
+_LEGACY_IDENTITIES: dict[tuple[str, str], tuple[str, str]] = {
+    ("K", "Two matching cups of water start just as warm. One goes in sunlight and one in shade. What should stay the same?"): (
+        "Two identical cups of water start equally warm. One is placed in sunlight and one in shade. What should stay the same?",
+        "The starting amount of water"),
+    ("K", "A class keeps a weather chart for a week. What can it compare using that chart?"): (
+        "A class keeps a weather chart for a week. What can it compare using that chart?",
+        "Conditions on different days that week"),
+    ("K", "The class saw rain on Monday and Tuesday. What do we know for sure?"): (
+        "The class observed rain on Monday and Tuesday. What can it claim from these observations?",
+        "Rain was observed on those two days"),
+    ("1", "A plant spine helps protect the plant. What is the spine?"): (
+        "A plant spine helps protect the plant. What is the spine?",
+        "An external structure"),
+    ("2", "A folded card bridge holds more blocks than a flat card bridge in a test. What does the test show?"): (
+        "A bridge model made from folded card holds more blocks than flat card in a test. What is a supported claim?",
+        "The folded card held more blocks in that test"),
+    ("2", "A chocolate piece becomes softer when warmed. What would help show this?"): (
+        "A chocolate piece becomes softer when warmed. What observation supports that claim?",
+        "It changes shape more easily after warming"),
+}
+
+
 _BANK = {
     "K": (
         ("Sunlight and Shade", "sunlight_shade",
@@ -12,19 +34,19 @@ _BANK = {
              ("A class wants to keep a toy cool in the sun. Which design could provide shade for it?", ("A small roof above the toy", "A small roof beside the toy's shadow", "A small platform underneath the toy"), "A small roof above the toy", "Consider the path from the Sun to the toy."),
              ("Students place matching paper shapes in sunlight and under a cover. What result can help them compare warming?", ("How warm each shape becomes", "How many corners each shape has", "How wide each shape was before the test"), "How warm each shape becomes", "Use an observation connected to the test."),
              ("A tree makes a shady place on a sunny day. Why is that place shaded?", ("The tree blocks some sunlight", "The tree moves the Sun farther away", "The tree makes sunlight brighter"), "The tree blocks some sunlight", "Think about what stands between the Sun and ground."),
-             ("Two identical cups of water start equally warm. One is placed in sunlight and one in shade. What should stay the same?", ("The starting amount of water", "The amount of sunlight reaching each cup", "The temperature measured at the end"), "The starting amount of water", "Keep the cups alike except for their location."),
+             ("Two matching cups of water start just as warm. One goes in sunlight and one in shade. What should stay the same?", ("The starting amount of water", "The amount of sunlight reaching each cup", "The temperature measured at the end"), "The starting amount of water", "Only where the cups sit should be different."),
              ("A shade covers one half of a tray. Which areas should students compare to investigate the shade?", ("The covered and uncovered halves", "Two areas covered by the same shade", "Two areas outside the shade"), "The covered and uncovered halves", "Compare places that get different amounts of light."),
              ("A student draws a roof to shade a plant pot but has not built it. What does the drawing show?", ("A possible design", "The result of a finished test", "A measured change in temperature"), "A possible design", "A drawing can represent an idea before it is built."),
-             ("The ground under a shade warms less than nearby sunny ground in one test. What does the test show?", ("The shaded ground warmed less in that test", "Shade always prevents the ground from warming", "Sunlight cannot warm any ground"), "The shaded ground warmed less in that test", "Keep the claim close to the observation."),
+             ("The ground under a shade warms less than nearby sunny ground in one test. What does the test show?", ("The shaded ground warmed less in that test", "Shade always prevents the ground from warming", "Sunlight cannot warm any ground"), "The shaded ground warmed less in that test", "Use only what happened in this test."),
              ("Why would a class test a shade after building it?", ("To find out how well it works", "To find out who drew it", "To find out when the day began"), "To find out how well it works", "Testing provides information about the design."),
          )),
         ("Animals and Their Homes", "animal_homes",
-         "Animals live in places where they can find resources such as food, water, and shelter.",
+         "Animals live where they can find food, water, and shelter: a place to rest and stay safe.",
          (
              ("A frog rests near a pond. Which resource might the pond provide?", ("Water for its skin", "Dry soil for a dust bath", "A hollow tree to nest in"), "Water for its skin", "Think about what the pond contains."),
              ("A bird builds a nest in a tree. What might the nest provide for its eggs?", ("A sheltered place", "A source of drinking water", "Food for the growing chicks"), "A sheltered place", "Think about where the bird keeps its eggs."),
              ("A rabbit finds grass in a field. How might the grass help the rabbit?", ("The rabbit can eat it", "The rabbit can drink it", "The rabbit can breathe through it"), "The rabbit can eat it", "Consider what a rabbit may do with grass."),
-             ("A squirrel visits a stream. What might the stream provide?", ("Water for drinking", "A hollow tree for shelter", "Fur for keeping warm"), "Water for drinking", "Think about a resource in the stream."),
+             ("A squirrel visits a stream. What might the stream provide?", ("Water for drinking", "A hollow tree for shelter", "Fur for keeping warm"), "Water for drinking", "Think about what flows in a stream."),
              ("A fish lives in a pond. Which change could make it harder for the fish to live there?", ("The pond dries up", "A little rain falls in the pond", "A cloud shades part of the pond"), "The pond dries up", "Consider what surrounds a pond fish."),
              ("A class watches a bird carry a worm to its nest. What did the class observe?", ("The bird carried a worm", "The bird was hungry yesterday", "The bird wanted a different nest"), "The bird carried a worm", "Choose what the class could see."),
              ("Students want to compare plants in two habitats. What should they do?", ("Observe and record plants in both places", "Observe only one place very carefully", "Record the weather in just one place"), "Observe and record plants in both places", "The comparison needs evidence from both places."),
@@ -41,10 +63,10 @@ _BANK = {
              ("A forecast warns that a storm may arrive later. Why tell a trusted adult?", ("The adult can help the child prepare", "The adult can make the storm change direction", "The adult can make the forecast certain"), "The adult can help the child prepare", "Think about who can help make a plan."),
              ("A student sees clouds but no rain. What should the weather record say?", ("Cloudy, with no rain observed", "Rainy, with no clouds observed", "Clear, with no clouds observed"), "Cloudy, with no rain observed", "Record what was actually observed."),
              ("A cold morning becomes warmer in the afternoon. What changed?", ("The air temperature", "The amount of rain that fell yesterday", "The number of hours in a day"), "The air temperature", "Compare how warm the air was."),
-             ("A class keeps a weather chart for a week. What can it compare using that chart?", ("Conditions on different days that week", "Conditions in the same week next year", "Conditions in every town that week"), "Conditions on different days that week", "Use only the days on the chart."),
+             ("A class keeps a weather chart for a week. What can it compare using that chart?", ("Weather on different days that week", "Weather in the same week next year", "Weather in every town that week"), "Weather on different days that week", "Use only the days on the chart."),
              ("A local warning says strong winds may be coming. Which information about the warning would help adults plan?", ("When the winds are expected", "When the last sunny day happened", "When the class last saw snow"), "When the winds are expected", "Consider information about the forecast."),
-             ("The class observed rain on Monday and Tuesday. What can it claim from these observations?", ("Rain was observed on those two days", "Rain will fall on the next two days", "Rain fell on every day that week"), "Rain was observed on those two days", "Limit the claim to the observations."),
-             ("A student wants to describe today's weather. Which record is useful?", ("Clouds, wind, and how warm it feels", "The weather on a day last month", "The length of last night's story time"), "Clouds, wind, and how warm it feels", "Choose conditions observed outdoors."),
+             ("The class saw rain on Monday and Tuesday. What do we know for sure?", ("It rained on those two days", "It will rain on the next two days", "It rained every day that week"), "It rained on those two days", "Choose only what the class saw."),
+             ("A student wants to describe today's weather. Which record is useful?", ("Clouds, wind, and how warm it feels", "The weather on a day last month", "The length of last night's story time"), "Clouds, wind, and how warm it feels", "Think about what you can see and feel outside."),
          )),
     ),
     "1": (
@@ -84,7 +106,7 @@ _BANK = {
              ("A porcupine's quills can discourage predators. Which problem might a protective cover address?", ("Keeping an object from being damaged", "Making an object produce its own food", "Changing the time of sunrise"), "Keeping an object from being damaged", "Think about protection."),
              ("A bird uses its beak to pick up small food. Which tool uses a similar action?", ("Tweezers that grasp small objects", "A blanket that covers a bed", "A lamp that lights a room"), "Tweezers that grasp small objects", "Compare how the tool holds something."),
              ("A student builds a model of a seed that travels by wind. What should the student observe?", ("How the model moves in moving air", "Only the color of the desk", "The name of the student holding it"), "How the model moves in moving air", "Test the action the design is meant to perform."),
-             ("A plant spine helps protect the plant. What is the spine?", ("An external structure", "A weather forecast", "A stage of the Moon"), "An external structure", "Consider where the feature is found."),
+             ("A plant spine helps protect the plant. What is the spine?", ("A part on the outside of the plant", "A weather forecast", "A shape of the Moon"), "A part on the outside of the plant", "Think about where you would find a sharp spine."),
              ("Two model beaks pick up paper seeds. Why use the same type of paper seed for both?", ("To make the comparison fairer", "To guarantee both models pick up the same number", "To change every test condition at once"), "To make the comparison fairer", "Think about changing only the design being compared."),
              ("A student tests a hook fastener and it does not hold. What could the student do next?", ("Change the design and test it again", "Claim it worked without testing", "Stop recording all observations"), "Change the design and test it again", "Use the test result to make an improvement."),
              ("A broad leaf collects light. Which design has a broad surface to collect sunlight?", ("A wide solar panel", "A narrow thread under a box", "A small stone inside a drawer"), "A wide solar panel", "Compare the area exposed to light."),
@@ -98,12 +120,12 @@ _BANK = {
              ("A student sorts objects into rough and smooth groups. What property is being used?", ("Texture", "Temperature", "Length"), "Texture", "Consider how the surfaces feel."),
              ("A window needs to let people see outside. Which test is most relevant?", ("Check how clearly each material can be seen through", "Count the number of letters in each material's name", "Measure the height of the classroom door"), "Check how clearly each material can be seen through", "Think about what the window needs to do."),
              ("A paper strip tears after two pulls; a cloth strip lasts for five pulls in the same test. Which lasted longer?", ("The cloth strip", "The paper strip", "Both lasted equally long"), "The cloth strip", "Compare the recorded counts."),
-             ("Two towels are tested with equal amounts of water. Why use equal amounts?", ("To make the comparison fairer", "To guarantee both towels absorb the same amount", "To change the amount of water in every test"), "To make the comparison fairer", "Keep a test condition alike."),
+             ("Two towels are tested with equal amounts of water. Why use equal amounts?", ("To make the comparison fairer", "To guarantee both towels absorb the same amount", "To change the amount of water in every test"), "To make the comparison fairer", "Change only the towel you are testing."),
              ("A student wants to separate large pebbles from fine sand. What tool could help?", ("A screen with suitable holes", "A thermometer for measuring warmth", "A clear cover that blocks the wind"), "A screen with suitable holes", "Consider the sizes of the pieces."),
              ("A container material must hold water. Which observation is useful?", ("Whether water leaks through it", "Whether its name begins with a vowel", "Whether the room is painted blue"), "Whether water leaks through it", "Think about the container's job."),
              ("A material bends and returns to its former shape. What did students observe?", ("How the material responds to bending", "The age of the material's label", "The weather at another school"), "How the material responds to bending", "Focus on what happened to the material."),
              ("One fabric lets light through and another blocks most light. What can be compared?", ("How much light passes through each", "How many days are in a week", "What both fabrics were named"), "How much light passes through each", "Use the observation about light."),
-             ("A bridge model made from folded card holds more blocks than flat card in a test. What is a supported claim?", ("The folded card held more blocks in that test", "Folded card is best for every possible bridge", "Flat card cannot hold any object"), "The folded card held more blocks in that test", "Keep the claim within the results."),
+             ("A folded card bridge holds more blocks than a flat card bridge in a test. What does the test show?", ("The folded card held more blocks in that test", "Folded card is best for every possible bridge", "Flat card cannot hold any object"), "The folded card held more blocks in that test", "Use only what happened in this test."),
              ("An engineer tests a rain cover, notices a leak, and changes the design. What should happen next?", ("Test the revised cover", "Assume the leak is fixed without checking", "Erase the observations from the first test"), "Test the revised cover", "Consider how to check the change."),
          )),
         ("Land and Water Maps", "land_water_maps",
@@ -121,7 +143,7 @@ _BANK = {
              ("A hill is higher than nearby land. Which model feature should represent it?", ("A raised part of the model", "A flat label placed in the legend", "A symbol showing only the model's title"), "A raised part of the model", "Consider height in the model."),
          )),
         ("Changing Materials", "changing_materials",
-         "Heating and cooling can change some materials. Tests can show whether a change is reversible.",
+         "Heating and cooling can change some materials. A reversible change can be undone, like melting ice and freezing the water again.",
          (
              ("A small piece of ice melts. What liquid forms?", ("Water", "Liquid metal", "A different liquid unrelated to ice"), "Water", "Consider what ice is made of."),
              ("Liquid water is placed in a freezer and becomes solid. What is this change called?", ("Freezing", "Melting", "Evaporating"), "Freezing", "Think about the direction of the temperature change."),
@@ -129,8 +151,8 @@ _BANK = {
              ("A student heats ice until it melts and cools the water until it freezes. What does this show?", ("That this change can be reversed", "That the water is destroyed", "That the ice was never water"), "That this change can be reversed", "Compare the material at the beginning and end."),
              ("A cake is baked from batter. What is true about returning it to batter?", ("Cooling alone will not return it to batter", "Cooling will always restore the raw batter", "Changing its plate will restore the raw batter"), "Cooling alone will not return it to batter", "Consider whether the ingredients still look and behave the same."),
              ("Two ice pieces start the same size. One melts in 4 minutes and the other in 7. Which melted faster?", ("The one that took 4 minutes", "The one that took 7 minutes", "Both took exactly the same time"), "The one that took 4 minutes", "Compare how long each change took."),
-             ("A class compares ice melting in different places. What should be kept alike?", ("The starting size of the ice pieces", "The locations being compared", "The melting times being measured"), "The starting size of the ice pieces", "Keep starting conditions similar."),
-             ("A chocolate piece becomes softer when warmed. What observation supports that claim?", ("It changes shape more easily after warming", "Its wrapper has a different name", "The table has four legs"), "It changes shape more easily after warming", "Choose evidence about the chocolate itself."),
+             ("A class compares ice melting in different places. What should be kept alike?", ("The starting size of the ice pieces", "The locations being compared", "The melting times being measured"), "The starting size of the ice pieces", "Change only where you put the ice."),
+             ("A chocolate piece becomes softer when warmed. What would help show this?", ("It changes shape more easily after warming", "Its wrapper has a different name", "The table has four legs"), "It changes shape more easily after warming", "Choose something you could see happen to the chocolate."),
              ("A student wants to compare water temperatures. What should be used?", ("A thermometer", "A hand lens for tiny details", "A ruler for measuring length"), "A thermometer", "Choose an instrument for temperature."),
              ("Why record a material before and after a test?", ("To compare whether it changed", "To guarantee that no change occurred", "To avoid examining the material"), "To compare whether it changed", "Think about how to notice a difference."),
          )),
@@ -317,7 +339,8 @@ _BANK = {
 def build_lessons(grade: str) -> tuple[Lesson, ...]:
     return tuple(
         Lesson(title, skill, teaching, tuple(
-            Question(skill, prompt, choices, answer, hint)
+            Question(skill, prompt, choices, answer, hint,
+                     legacy_identity=_LEGACY_IDENTITIES.get((grade, prompt)))
             for prompt, choices, answer, hint in items
         ))
         for title, skill, teaching, items in _BANK[grade]

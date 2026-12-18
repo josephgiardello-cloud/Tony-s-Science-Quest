@@ -2,6 +2,16 @@
 from . import Lesson, Question
 
 
+_LEGACY_IDENTITIES: dict[tuple[str, str], tuple[str, str]] = {
+    ("1", "A turtle pulls its head inside its shell. How can this behavior help?"): (
+        "A turtle pulls its head inside its shell. How can this behavior help?",
+        "It can reduce exposure to danger"),
+    ("2", "Two young plants get the same water. Only one gets light. What is being compared?"): (
+        "Two identical seedlings receive the same water, but one gets light and one does not. What is being compared?",
+        "Light exposure"),
+}
+
+
 _LESSONS = {
     "K": (
         ("Living Things Need Resources", "living_needs",
@@ -11,12 +21,12 @@ _LESSONS = {
              ("A bird carries twigs to a nest. What might the nest provide?", ("Shelter", "Drinking water", "A source of food"), "Shelter", "Think about where the bird can rest."),
              ("Which is a sign that a seedling is growing?", ("It becomes taller over several days", "Its pot is moved to a different table", "Its label is replaced with a new one"), "It becomes taller over several days", "Compare the plant itself at different times."),
              ("A squirrel eats an acorn. What does the acorn provide?", ("Food", "Shade", "Rain"), "Food", "Think about what eating provides."),
-             ("A class wants to know if a plant needs water. Which plants should they compare?", ("Similar plants with different amounts of water", "Different plants with different pots and light", "One plant with no observations"), "Similar plants with different amounts of water", "Try to change just one condition."),
+             ("A class wants to know if a plant needs water. Which plants should they compare?", ("Similar plants with different amounts of water", "Different plants with different pots and light", "One plant with no observations"), "Similar plants with different amounts of water", "Try changing just one thing."),
              ("A dry garden has wilting plants. What might help them?", ("Watering the soil", "Covering the leaves with paper", "Moving the garden sign"), "Watering the soil", "Consider what the plants may be missing."),
              ("Two seedlings start the same height. A week later one is taller. What can you observe?", ("Their heights are different", "Both plants have the same height", "The taller plant needs no water"), "Their heights are different", "Use the measurements rather than a guess about feelings."),
              ("Which item was once part of a living plant?", ("A fallen leaf", "A pebble", "A metal spoon"), "A fallen leaf", "Think about where each item came from."),
              ("A butterfly finds a flower. What might it get from the flower?", ("Food", "A place to build a twig nest", "A place to dig a burrow"), "Food", "Think about how the butterfly uses the flower."),
-             ("Why might a classroom plant near a window grow better than one kept in a dark cupboard?", ("It receives more light", "Its pot has a different name", "It hears more stories"), "It receives more light", "Compare the conditions in the two places."),
+             ("Why might a classroom plant near a window grow better than one kept in a dark cupboard?", ("It receives more light", "Its pot has a different name", "It hears more stories"), "It receives more light", "Think about what reaches a plant by a window but not one in a dark cupboard."),
          )),
         ("Weather Watchers", "weather_observation",
          "Weather can be described using observations such as clouds, rain, wind, and temperature.",
@@ -49,14 +59,14 @@ _LESSONS = {
              ("A warning signal uses a repeated beep. Why repeat a pattern?", ("So listeners can recognize the signal", "So listeners cannot distinguish the signal", "So the sound can travel without a source"), "So listeners can recognize the signal", "Think about how a pattern can communicate."),
          )),
         ("Plant and Animal Structures", "living_structures",
-         "Body parts and plant structures can help organisms obtain resources and stay safe.",
+         "Animals and plants use their parts to get what they need and stay safe.",
          (
              ("A duck has webbed feet. How can they help it?", ("Push against water while swimming", "Pick up seeds while feeding", "Cover its body while sleeping"), "Push against water while swimming", "Consider where a duck often moves."),
              ("A cactus has spines. How can they help the plant?", ("Discourage some animals from eating it", "Pull water into the roots", "Carry seeds through the soil"), "Discourage some animals from eating it", "Think about protection."),
              ("A bird uses its beak to pick up seeds. What is the beak helping it do?", ("Get food", "Make a shadow", "Feel the wind with its tail"), "Get food", "Notice what the bird picks up."),
              ("A stem holds leaves up. How can this help the leaves?", ("They can receive light", "They turn into soil", "They stop needing water"), "They can receive light", "Consider what leaves need from their surroundings."),
              ("An animal has thick fur in a cold habitat. How can fur help?", ("Reduce heat loss", "Make its food", "Turn snow into sunlight"), "Reduce heat loss", "Think about staying warm."),
-             ("A turtle pulls its head inside its shell. How can this behavior help?", ("It can reduce exposure to danger", "It creates food", "It makes the shell disappear"), "It can reduce exposure to danger", "Consider what the shell surrounds."),
+             ("A turtle pulls its head inside its shell. How can this behavior help?", ("It can help keep the turtle safe", "It creates food", "It makes the shell disappear"), "It can help keep the turtle safe", "Think about the hard covering around the turtle's body."),
              ("A young plant grows roots into soil. Which job can roots do?", ("Take in water", "Produce bird calls", "Catch sunlight above leaves"), "Take in water", "Consider what is available underground."),
              ("A bird builds a nest around its eggs. How can the nest help?", ("Hold and protect the eggs", "Turn the eggs into seeds", "Give the eggs their color"), "Hold and protect the eggs", "Think about where the eggs rest."),
              ("A seed has a hook that catches on animal fur. How might this help the plant?", ("Seeds can be carried to another place", "The seed can collect light from the animal", "The animal can water the seed"), "Seeds can be carried to another place", "Follow the seed after it catches."),
@@ -65,12 +75,12 @@ _LESSONS = {
     ),
     "2": (
         ("Plants and Pollinators", "plant_pollination",
-         "Plants depend on water and light. Many flowering plants depend on animals to move pollen or disperse seeds.",
+         "Plants need water and light. Animals can carry pollen between flowers. They can also disperse seeds, or spread them to new places.",
          (
              ("A bee visits several flowers. What can it carry from one flower to another?", ("Pollen", "Roots", "Soil layers"), "Pollen", "Think about the powder on a flower."),
-             ("A seed sticks to a dog's fur and later falls off. What happened?", ("The seed was dispersed", "The seed became a root immediately", "The dog made the seed"), "The seed was dispersed", "Follow the seed's location."),
+             ("A seed sticks to a dog's fur and later falls off. What happened?", ("The seed was dispersed", "The seed became a root immediately", "The dog made the seed"), "The seed was dispersed", "Dispersed means spread to a new place."),
              ("A bird eats fruit and later drops seeds far away. How may the plant benefit?", ("Seeds can reach new places", "Every seed is guaranteed to grow", "The plant no longer needs water"), "Seeds can reach new places", "Consider where new plants might grow."),
-             ("Two identical seedlings receive the same water, but one gets light and one does not. What is being compared?", ("Light exposure", "Seed type", "Amount of water"), "Light exposure", "Find the condition that differs."),
+             ("Two young plants get the same water. Only one gets light. What is being compared?", ("How much light each plant gets", "Seed type", "Amount of water"), "How much light each plant gets", "Look for what is different between the two plants."),
              ("A flower has a shape that allows a moth to reach nectar. What might happen as the moth feeds?", ("Pollen may attach to the moth", "Roots may attach to the moth", "The flower may turn into a seed"), "Pollen may attach to the moth", "Consider what the moth touches."),
              ("Why might a plant produce fruit around its seeds?", ("Animals may carry or eat the fruit and move the seeds", "Fruit prevents every seed from moving", "Fruit replaces the plant's need for light"), "Animals may carry or eat the fruit and move the seeds", "Think about how an animal might interact with fruit."),
              ("A student records four bee visits on Monday and six on Tuesday. When were more visits recorded?", ("Tuesday", "Monday", "The number was equal"), "Tuesday", "Compare the recorded counts."),
@@ -88,7 +98,7 @@ _LESSONS = {
              ("Wind blows loose sand from one side of a dune to the other. What changed?", ("The sand's location", "The sand became liquid", "The wind became soil"), "The sand's location", "Compare where the sand was before and after."),
              ("Which water body is surrounded by land?", ("A lake", "A hill", "A valley"), "A lake", "Look for a body of water rather than a landform."),
              ("A student wants to slow soil loss in a model. Which design could be tested?", ("A small barrier across the slope", "A smooth channel guiding water down the slope", "A steeper bare slope"), "A small barrier across the slope", "Consider what could slow moving water."),
-             ("Why use the same amount of water on two model slopes?", ("To compare the slope designs fairly", "To guarantee that both slopes lose the same soil", "To make water the variable that changes"), "To compare the slope designs fairly", "Think about keeping test conditions alike."),
+             ("Why use the same amount of water on two model slopes?", ("To compare the slope designs fairly", "To make sure both slopes lose the same soil", "To change the amount of water each time"), "To compare the slope designs fairly", "Change only the thing you want to test."),
              ("A rock breaks into smaller pieces after a long time outdoors. What happened to the rock?", ("It was broken into pieces", "It joined with other rocks to form a larger rock", "It remained unchanged in size and shape"), "It was broken into pieces", "Compare the large rock with the pieces."),
              ("A map shows a river winding through land. What does the river symbol show?", ("The location of flowing water", "The temperature of every rock", "The age of every tree"), "The location of flowing water", "Think about what a river contains."),
          )),
@@ -219,7 +229,8 @@ _LESSONS = {
 def build_lessons(grade: str) -> tuple[Lesson, ...]:
     return tuple(
         Lesson(title, skill, teaching, tuple(
-            Question(skill, prompt, choices, answer, hint)
+            Question(skill, prompt, choices, answer, hint,
+                     legacy_identity=_LEGACY_IDENTITIES.get((grade, prompt)))
             for prompt, choices, answer, hint in items
         ))
         for title, skill, teaching, items in _LESSONS[grade]

@@ -1,5 +1,7 @@
 """Curated starter lessons and worlds for Tony's Science Special."""
 from dataclasses import dataclass
+from hashlib import sha256
+import json
 
 
 @dataclass(frozen=True)
@@ -16,6 +18,7 @@ class Question:
     generator: str = ""
     legacy_identity: tuple[str, str] | None = None
     retired_identity: tuple[str, str] | None = None
+    concept_id: str = ""
 
 
 @dataclass(frozen=True)
@@ -32,6 +35,16 @@ class World:
     name: str
     description: str
     lessons: tuple[Lesson, ...]
+
+
+def question_identity(question: Question, target: str = "") -> str:
+    """Keep content identity independent of assessed-skill metadata."""
+    if question.generator:
+        fields = ("generated", question.generator, question.pattern, target or question.answer)
+    else:
+        prompt, answer = question.legacy_identity or (question.prompt, question.answer)
+        fields = (question.kind, prompt, answer, question.passage)
+    return sha256(json.dumps(fields, ensure_ascii=True).encode("utf-8")).hexdigest()
 
 
 def _load(module):
@@ -77,3 +90,7 @@ WORLDS = tuple(
     )
     for world in WORLDS
 )
+
+from .concept_map import assign_question_targets
+
+WORLDS = assign_question_targets(WORLDS)

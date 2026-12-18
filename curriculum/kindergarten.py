@@ -23,10 +23,11 @@ LESSONS = [
      "Many animals have babies that look like tiny versions of their parents!",
      (
          Question("animal_babies",
-                  "A baby bird is called a?",
+                  "What is a baby bird called?",
                   ("Puppy", "Cub", "Chick"),
                   "Chick",
-                  "Think about the animal that hatches from a bird's egg."),
+                  "Think about the baby that comes out of a bird's egg.",
+                  legacy_identity=("A baby bird is called a?", "Chick")),
          ),
     ),
     # Weather
@@ -59,7 +60,7 @@ LESSONS = [
                   "Which of these is a solid?",
                   ("Water", "Air", "Wood"),
                   "Wood",
-                  "Solids have a fixed shape."),
+                  "Think about what keeps its shape when you put it in a cup."),
          ),
     ),
     # States of Matter - Liquids
@@ -78,10 +79,11 @@ LESSONS = [
      "Some things make their own light. These are called light sources!",
      (
          Question("light_sources",
-                  "Which of these is NOT a light source?",
+                  "Which one does not make light?",
                   ("Sun", "Lamp", "Rock"),
                   "Rock",
-                  "Which object cannot shine by itself?"),
+                  "Think about which one stays dark when you turn the lights off.",
+                  legacy_identity=("Which of these is NOT a light source?", "Rock")),
          ),
     ),
     # Sound
@@ -89,10 +91,11 @@ LESSONS = [
      "Sound happens when things vibrate or shake!",
      (
          Question("sound_waves",
-                  "What makes a drum make sound?",
-                  ("Vibrating skin", "Cold air", "Still water"),
-                  "Vibrating skin",
-                  "Watch what moves back and forth after a drum is hit."),
+                  "What makes a drum's sound?",
+                  ("Its top shaking", "Cold air", "Still water"),
+                  "Its top shaking",
+                  "Watch what moves back and forth when you tap a drum.",
+                  legacy_identity=("What makes a drum make sound?", "Vibrating skin")),
          ),
     ),
 ]
